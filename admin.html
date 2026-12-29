@@ -2,33 +2,33 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BD JOBS TODAY - Admin Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BD JOBS TODAY - Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172033}
-header{background:#123b70;color:white;padding:20px}
-header h2{margin:0}
+body{margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#172033}
+header{background:#123b70;color:white;padding:22px;text-align:center}
 .container{max-width:1100px;margin:25px auto;padding:15px}
-.card{background:white;padding:22px;border-radius:12px;margin-bottom:20px;box-shadow:0 2px 12px #0000000d}
-input,select,textarea{width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:7px;font-size:15px}
-button{padding:11px 17px;border:0;border-radius:7px;background:#1261bd;color:white;cursor:pointer;margin:4px}
-button.danger{background:#c62828}
+.card{background:white;padding:22px;border-radius:12px;margin-bottom:20px;box-shadow:0 3px 15px #0001}
+h2{margin-top:0;color:#123b70}
+input,select,textarea{width:100%;padding:12px;margin:7px 0 15px;border:1px solid #ccd5e0;border-radius:7px;font-size:15px}
+button{background:#1266c3;color:white;border:0;padding:11px 17px;border-radius:7px;cursor:pointer;margin:4px}
+button.danger{background:#dc3545}
 button.gray{background:#64748b}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
-table{width:100%;border-collapse:collapse;min-width:650px}
-th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left}
 .table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}
 .hidden{display:none}
-#message{padding:10px;margin:10px 0;border-radius:7px;white-space:pre-wrap}
-@media(max-width:650px){.grid{grid-template-columns:1fr}.container{padding:10px}}
+#message,#jobMessage{white-space:pre-wrap;margin:10px 0}
+@media(max-width:650px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 
 <header>
-<h2>BD JOBS TODAY</h2>
+<h2 style="color:white">BD JOBS TODAY</h2>
 <p>Administrator Dashboard</p>
 </header>
 
@@ -47,16 +47,16 @@ th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left}
 <div id="dashboard" class="hidden">
 
 <div class="card">
-<h2>Welcome, Admin</h2>
-<p>BD JOBS TODAY Job Management</p>
+<h2>Admin Dashboard</h2>
+<p>স্বাগতম, Administrator</p>
 <button class="danger" onclick="logout()">Logout</button>
 </div>
 
 <div class="card">
-<h2>নতুন চাকরির বিজ্ঞপ্তি যোগ করুন</h2>
+<h2>নতুন চাকরির বিজ্ঞপ্তি প্রকাশ</h2>
 
 <label>চাকরির নাম *</label>
-<input id="title" placeholder="যেমন: Office Assistant">
+<input id="title" placeholder="যেমন: অফিস সহকারী">
 
 <label>প্রতিষ্ঠানের নাম *</label>
 <input id="organization" placeholder="প্রতিষ্ঠানের নাম">
@@ -75,12 +75,12 @@ th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left}
 </div>
 <div>
 <label>কর্মস্থল</label>
-<input id="location" placeholder="যেমন: Dhaka">
+<input id="location" placeholder="Dhaka">
 </div>
 </div>
 
 <label>শিক্ষাগত যোগ্যতা</label>
-<input id="qualification" placeholder="যেমন: HSC">
+<input id="qualification" placeholder="SSC / HSC / Honours">
 
 <div class="grid">
 <div>
@@ -100,15 +100,15 @@ th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left}
 <input id="deadline" type="datetime-local">
 
 <label>চাকরির বিস্তারিত</label>
-<textarea id="description" rows="5" placeholder="চাকরির বিস্তারিত লিখুন"></textarea>
+<textarea id="description" rows="5"></textarea>
 
 <button onclick="addJob()">চাকরি প্রকাশ করুন</button>
 <div id="jobMessage"></div>
 </div>
 
 <div class="card">
-<h2>প্রকাশিত ও সংরক্ষিত চাকরি</h2>
-<button class="gray" onclick="loadJobs()">Refresh List</button>
+<h2>চাকরির তালিকা</h2>
+<button class="gray" onclick="loadJobs()">Refresh</button>
 <div class="table-wrap">
 <table>
 <thead>
@@ -120,197 +120,215 @@ th,td{padding:12px;border-bottom:1px solid #e2e8f0;text-align:left}
 <th>Action</th>
 </tr>
 </thead>
-<tbody id="jobList">
-<tr><td colspan="5">Loading...</td></tr>
-</tbody>
+<tbody id="jobList"></tbody>
 </table>
 </div>
 </div>
-
 </div>
 </div>
 
 <script>
-const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
-const SUPABASE_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+const SUPABASE_URL = "https://bhewrmprvypfrrrpncrxv.supabase.co";
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+/* এখানে Supabase-এর anon অথবা publishable key বসাবে।
+   service_role key কখনো এখানে বসাবে না। */
+const SUPABASE_KEY = "YOUR_ANON_OR_PUBLISHABLE_KEY";
 
-function message(id,text){
- document.getElementById(id).textContent=text;
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+
+function showMessage(id,text){
+  $(id).textContent=text;
 }
 
 async function login(){
- const email=document.getElementById("email").value.trim();
- const password=document.getElementById("password").value;
+  const email=$("email").value.trim();
+  const password=$("password").value;
 
- if(!email || !password){
-  message("message","ইমেইল ও পাসওয়ার্ড দিন।");
-  return;
- }
+  if(!email || !password){
+    showMessage("message","ইমেইল ও পাসওয়ার্ড দিন।");
+    return;
+  }
 
- message("message","Login হচ্ছে...");
+  showMessage("message","Login হচ্ছে...");
 
- const {error}=await db.auth.signInWithPassword({
-  email,password
- });
-
- if(error){
-  message("message","Login Error: "+error.message);
-  return;
- }
-
- await checkAdmin();
+  try{
+    const {error}=await db.auth.signInWithPassword({email,password});
+    if(error) throw error;
+    await checkAdmin();
+  }catch(error){
+    showMessage("message","Login Error: "+error.message);
+  }
 }
 
 async function checkAdmin(){
- const {data:{user}}=await db.auth.getUser();
+  try{
+    const {data:{user},error:userError}=await db.auth.getUser();
+    if(userError) throw userError;
 
- if(!user){
-  document.getElementById("loginBox").classList.remove("hidden");
-  document.getElementById("dashboard").classList.add("hidden");
-  return;
- }
+    if(!user){
+      $("loginBox").classList.remove("hidden");
+      $("dashboard").classList.add("hidden");
+      return;
+    }
 
- const {data,isError}=await db.rpc("is_admin");
+    const {data,error}=await db.rpc("is_admin");
 
- if(isError || data!==true){
-  await db.auth.signOut();
-  message("message","এই অ্যাকাউন্টে Admin অনুমতি নেই।");
-  return;
- }
+    if(error) throw error;
 
- document.getElementById("loginBox").classList.add("hidden");
- document.getElementById("dashboard").classList.remove("hidden");
- loadJobs();
+    if(data!==true){
+      await db.auth.signOut();
+      showMessage("message","এই অ্যাকাউন্টে Admin অনুমতি নেই।");
+      return;
+    }
+
+    $("loginBox").classList.add("hidden");
+    $("dashboard").classList.remove("hidden");
+    showMessage("message","");
+    await loadJobs();
+
+  }catch(error){
+    showMessage("message","Admin যাচাই সমস্যা: "+error.message);
+  }
 }
 
 async function logout(){
- await db.auth.signOut();
- location.reload();
+  await db.auth.signOut();
+  location.reload();
 }
 
 async function addJob(){
- const title=document.getElementById("title").value.trim();
- const organization=document.getElementById("organization").value.trim();
- const deadline=document.getElementById("deadline").value;
+  const title=$("title").value.trim();
+  const organization=$("organization").value.trim();
+  const deadline=$("deadline").value;
 
- if(!title || !organization || !deadline){
-  message("jobMessage","চাকরির নাম, প্রতিষ্ঠান ও শেষ তারিখ পূরণ করুন।");
-  return;
- }
+  if(!title || !organization || !deadline){
+    showMessage("jobMessage","চাকরির নাম, প্রতিষ্ঠান ও শেষ তারিখ পূরণ করুন।");
+    return;
+  }
 
- const job={
-  job_code:"BJT-"+Date.now(),
-  title,
-  organization,
-  category:document.getElementById("category").value,
-  location:document.getElementById("location").value,
-  qualification:document.getElementById("qualification").value,
-  vacancies:Number(document.getElementById("vacancies").value)||1,
-  application_fee:Number(document.getElementById("fee").value)||0,
-  application_start:document.getElementById("start").value
-    ? new Date(document.getElementById("start").value).toISOString()
-    : null,
-  application_deadline:new Date(deadline).toISOString(),
-  description:document.getElementById("description").value,
-  published:true
- };
+  if(new Date(deadline).getTime()<=Date.now()){
+    showMessage("jobMessage","শেষ তারিখ ভবিষ্যতের হতে হবে।");
+    return;
+  }
 
- const {error}=await db.from("jobs").insert(job);
+  const job={
+    job_code:"BJT-"+Date.now(),
+    title,
+    organization,
+    category:$("category").value,
+    location:$("location").value.trim(),
+    qualification:$("qualification").value.trim(),
+    vacancies:Number($("vacancies").value)||1,
+    application_fee:Number($("fee").value)||0,
+    application_start:$("start").value
+      ? new Date($("start").value).toISOString()
+      : null,
+    application_deadline:new Date(deadline).toISOString(),
+    description:$("description").value.trim(),
+    published:true
+  };
 
- if(error){
-  message("jobMessage","চাকরি যোগ হয়নি: "+error.message);
-  return;
- }
+  showMessage("jobMessage","চাকরি প্রকাশ হচ্ছে...");
 
- message("jobMessage","চাকরির বিজ্ঞপ্তি সফলভাবে যোগ হয়েছে।");
+  try{
+    const {error}=await db.from("jobs").insert(job);
+    if(error) throw error;
 
- ["title","organization","location","qualification",
-  "start","deadline","description"].forEach(id=>{
-  document.getElementById(id).value="";
- });
+    showMessage("jobMessage","চাকরি সফলভাবে প্রকাশ হয়েছে।");
 
- document.getElementById("vacancies").value=1;
- document.getElementById("fee").value=0;
+    ["title","organization","location","qualification",
+     "start","deadline","description"].forEach(id=>$(id).value="");
 
- loadJobs();
+    $("vacancies").value=1;
+    $("fee").value=0;
+
+    await loadJobs();
+  }catch(error){
+    showMessage("jobMessage","সমস্যা: "+error.message);
+  }
 }
 
 async function loadJobs(){
- const list=document.getElementById("jobList");
- list.innerHTML="<tr><td colspan='5'>Loading...</td></tr>";
+  const list=$("jobList");
+  list.innerHTML="<tr><td colspan='5'>Loading...</td></tr>";
 
- const {data,error}=await db.from("jobs")
-  .select("*")
-  .order("created_at",{ascending:false});
+  try{
+    const {data,error}=await db.from("jobs")
+      .select("*")
+      .order("created_at",{ascending:false});
 
- if(error){
-  list.innerHTML="<tr><td colspan='5'>Error: "+
-   error.message+"</td></tr>";
-  return;
- }
+    if(error) throw error;
 
- if(!data.length){
-  list.innerHTML="<tr><td colspan='5'>কোনো চাকরি নেই।</td></tr>";
-  return;
- }
+    if(!data || data.length===0){
+      list.innerHTML="<tr><td colspan='5'>কোনো চাকরি নেই।</td></tr>";
+      return;
+    }
 
- list.innerHTML="";
+    list.innerHTML="";
 
- data.forEach(job=>{
-  const tr=document.createElement("tr");
+    data.forEach(job=>{
+      const tr=document.createElement("tr");
 
-  const values=[
-   job.job_code,
-   job.title,
-   job.organization,
-   job.published?"Published":"Unpublished"
-  ];
+      [job.job_code,job.title,job.organization,
+       job.published?"Published":"Unpublished"].forEach(value=>{
+        const td=document.createElement("td");
+        td.textContent=value??"";
+        tr.appendChild(td);
+      });
 
-  values.forEach(value=>{
-   const td=document.createElement("td");
-   td.textContent=value??"";
-   tr.appendChild(td);
-  });
+      const action=document.createElement("td");
 
-  const action=document.createElement("td");
+      const toggle=document.createElement("button");
+      toggle.textContent=job.published?"Unpublish":"Publish";
+      toggle.className="gray";
+      toggle.onclick=()=>toggleJob(job.id,job.published);
 
-  const toggle=document.createElement("button");
-  toggle.textContent=job.published?"Unpublish":"Publish";
-  toggle.className="gray";
-  toggle.onclick=()=>toggleJob(job.id,job.published);
+      const del=document.createElement("button");
+      del.textContent="Delete";
+      del.className="danger";
+      del.onclick=()=>deleteJob(job.id);
 
-  const del=document.createElement("button");
-  del.textContent="Delete";
-  del.className="danger";
-  del.onclick=()=>deleteJob(job.id);
+      action.append(toggle,del);
+      tr.appendChild(action);
+      list.appendChild(tr);
+    });
 
-  action.append(toggle,del);
-  tr.appendChild(action);
-  list.appendChild(tr);
- });
+  }catch(error){
+    list.innerHTML="";
+    const tr=document.createElement("tr");
+    const td=document.createElement("td");
+    td.colSpan=5;
+    td.textContent="Error: "+error.message;
+    tr.appendChild(td);
+    list.appendChild(tr);
+  }
 }
 
 async function toggleJob(id,current){
- const {error}=await db.from("jobs")
-  .update({published:!current})
-  .eq("id",id);
+  try{
+    const {error}=await db.from("jobs")
+      .update({published:!current})
+      .eq("id",id);
 
- if(error) alert(error.message);
- else loadJobs();
+    if(error) throw error;
+    await loadJobs();
+  }catch(error){
+    alert("সমস্যা: "+error.message);
+  }
 }
 
 async function deleteJob(id){
- if(!confirm("আপনি কি এই চাকরিটি মুছে ফেলতে চান?")) return;
+  if(!confirm("এই চাকরির বিজ্ঞপ্তি মুছে ফেলবেন?")) return;
 
- const {error}=await db.from("jobs").delete().eq("id",id);
-
- if(error) alert("মুছতে সমস্যা: "+error.message);
- else loadJobs();
+  try{
+    const {error}=await db.from("jobs").delete().eq("id",id);
+    if(error) throw error;
+    await loadJobs();
+  }catch(error){
+    alert("সমস্যা: "+error.message);
+  }
 }
 
 checkAdmin();
