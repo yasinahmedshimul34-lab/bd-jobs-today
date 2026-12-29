@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BD JOBS TODAY | বাংলাদেশের চাকরির পোর্টাল</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial,"Noto Sans Bengali",sans-serif;background:#f5f7fb;color:#202938;line-height:1.6}
+header{background:#102b50;color:white;padding:16px 5%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.logo{font-size:24px;font-weight:bold}
+.logo span{color:#ffbd45}
+nav{display:flex;gap:18px;flex-wrap:wrap}
+nav a{color:white;text-decoration:none;font-size:14px}
+.hero{background:linear-gradient(120deg,#103b70,#087b91);color:white;text-align:center;padding:55px 15px}
+.hero h1{font-size:32px;margin-bottom:12px}
+.hero p{margin-bottom:22px}
+.search{display:flex;max-width:650px;margin:auto;background:white;padding:6px;border-radius:8px}
+.search input{flex:1;min-width:0;border:0;padding:12px;outline:none;font-size:15px}
+button{background:#087c65;color:white;border:0;padding:12px 20px;border-radius:6px;cursor:pointer;font-weight:bold}
+button:hover{background:#065e4e}
+.container{max-width:1150px;margin:30px auto;padding:0 16px}
+.section-title{font-size:23px;margin-bottom:18px;color:#16385d}
+.categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px;margin-bottom:35px}
+.category{background:white;padding:20px 12px;text-align:center;border-radius:9px;box-shadow:0 2px 10px #0000000b}
+.category strong{display:block;color:#164a73;margin-bottom:5px}
+.jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:17px}
+.job{background:white;border:1px solid #e5eaf0;border-radius:10px;padding:19px;box-shadow:0 3px 12px #00000008}
+.job h3{color:#164a73;margin:8px 0}
+.tag{display:inline-block;background:#e6f5f0;color:#08765b;padding:4px 9px;border-radius:5px;font-size:12px;margin:3px 3px 3px 0}
+.job p{font-size:14px;margin:5px 0;color:#4b5563}
+.job button{margin-top:12px}
+.badge{background:#fff1d7;color:#805400;padding:4px 8px;border-radius:4px;font-size:12px}
+.info{background:white;padding:24px;border-radius:10px;margin-top:30px}
+footer{background:#102b50;color:white;text-align:center;padding:30px 15px;margin-top:40px}
+footer a{color:#ffcf76;text-decoration:none}
+.modal{display:none;position:fixed;inset:0;background:#0009;z-index:10;overflow:auto;padding:20px}
+.modal-content{background:white;max-width:700px;margin:30px auto;padding:25px;border-radius:10px}
+.close{float:right;background:#e8edf2;color:#222;padding:7px 12px}
+.field{margin:12px 0}
+.field label{display:block;font-weight:bold;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:11px;border:1px solid #ccd5df;border-radius:5px;font-size:14px}
+.poster{width:100%;max-height:500px;object-fit:contain;background:#f1f3f5;margin:15px 0}
+.details{display:none}
+.details table{width:100%;border-collapse:collapse;margin:15px 0}
+.details td{border:1px solid #e0e5eb;padding:9px;font-size:14px}
+.countdown{background:#fff5df;padding:15px;border-radius:8px;margin:15px 0;color:#795400}
+@media(max-width:600px){
+ header{justify-content:center;text-align:center}
+ nav{justify-content:center}
+ .hero h1{font-size:25px}
+ .search{flex-direction:column}
+ .search button{width:100%}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">BD JOBS <span>TODAY</span></div>
+ <nav>
+  <a href="#home">হোম</a>
+  <a href="#jobs">সকল চাকরি</a>
+  <a href="#categories">ক্যাটাগরি</a>
+  <a href="#about">আমাদের সম্পর্কে</a>
+  <a href="#contact">যোগাযোগ</a>
+ </nav>
+</header>
+
+<section class="hero" id="home">
+ <h1>বাংলাদেশের চাকরি খুঁজুন সহজেই</h1>
+ <p>সরকারি ও বেসরকারি চাকরির সর্বশেষ বিজ্ঞপ্তি এবং অনলাইন আবেদন</p>
+ <div class="search">
+  <input id="searchInput" type="search" placeholder="পদের নাম বা প্রতিষ্ঠানের নাম লিখুন">
+  <button onclick="searchJobs()">চাকরি খুঁজুন</button>
+ </div>
+</section>
+
+<main class="container">
+ <section id="categories">
+  <h2 class="section-title">চাকরির ক্যাটাগরি</h2>
+  <div class="categories">
+   <div class="category"><strong>সরকারি চাকরি</strong><small>Government Jobs</small></div>
+   <div class="category"><strong>বেসরকারি চাকরি</strong><small>Private Jobs</small></div>
+   <div class="category"><strong>ব্যাংক চাকরি</strong><small>Bank Jobs</small></div>
+   <div class="category"><strong>এনজিও চাকরি</strong><small>NGO Jobs</small></div>
+   <div class="category"><strong>শিক্ষক নিয়োগ</strong><small>Teaching Jobs</small></div>
+   <div class="category"><strong>অফিস চাকরি</strong><small>Office Jobs</small></div>
+  </div>
+ </section>
+
+ <section id="jobs">
+  <h2 class="section-title">সর্বশেষ চাকরির বিজ্ঞপ্তি</h2>
+  <div class="jobs" id="jobList"></div>
+ </section>
+
+ <section class="info" id="about">
+  <h2 class="section-title">BD JOBS TODAY সম্পর্কে</h2>
+  <p>BD JOBS TODAY বাংলাদেশের চাকরিপ্রার্থীদের জন্য একটি অনলাইন চাকরির পোর্টাল। এখানে সরকারি ও বেসরকারি চাকরির বিজ্ঞপ্তি, চাকরির বিস্তারিত এবং অনলাইন আবেদন করার সুবিধা দেওয়ার পরিকল্পনা রয়েছে।</p>
+ </section>
+
+ <section class="info" id="contact">
+  <h2 class="section-title">যোগাযোগ</h2>
+  <p>ওয়েবসাইট: BD JOBS TODAY</p>
+  <p>ইমেইল: info@bdjobstoday.com</p>
+ </section>
+</main>
+
+<footer>
+ <h2>BD JOBS TODAY</h2>
+ <p>আপনার ক্যারিয়ার গড়ার বিশ্বস্ত সঙ্গী</p>
+ <p style="margin-top:12px">
+  <a href="#about">About</a> |
+  <a href="#contact">Contact</a> |
+  <a href="#">Privacy Policy</a> |
+  <a href="#">Terms & Conditions</a>
+ </p>
+ <p style="margin-top:15px">© 2026 BD JOBS TODAY. All Rights Reserved.</p>
+</footer>
+
+<div class="modal" id="jobModal">
+ <div class="modal-content">
+  <button class="close" onclick="closeModal()">বন্ধ করুন ✕</button>
+  <div id="jobDetails" class="details"></div>
+ </div>
+</div>
+
+<div class="modal" id="applyModal">
+ <div class="modal-content">
+  <button class="close" onclick="closeApply()">বন্ধ করুন ✕</button>
+  <h2>চাকরির আবেদন ফর্ম</h2>
+  <p id="applyJobName"></p>
+  <form onsubmit="submitDemo(event)">
+   <div class="field"><label>আবেদনকারীর নাম (বাংলা)</label><input required></div>
+   <div class="field"><label>Applicant Name (English)</label><input required></div>
+   <div class="field"><label>পিতার নাম</label><input required></div>
+   <div class="field"><label>মাতার নাম</label><input required></div>
+   <div class="field"><label>জন্ম তারিখ</label><input type="date" required></div>
+   <div class="field"><label>লিঙ্গ</label><select required><option value="">নির্বাচন করুন</option><option>পুরুষ</option><option>মহিলা</option><option>অন্যান্য</option></select></div>
+   <div class="field"><label>মোবাইল নম্বর</label><input type="tel" required></div>
+   <div class="field"><label>ইমেইল</label><input type="email"></div>
+   <div class="field"><label>শিক্ষাগত যোগ্যতা</label>
+    <select required>
+     <option value="">নির্বাচন করুন</option>
+     <option>PSC</option><option>JSC</option><option>SSC / Dakhil</option>
+     <option>HSC / Alim</option><option>Diploma</option>
+     <option>Bachelor / Honours</option><option>Degree</option>
+     <option>Masters</option><option>PhD</option><option>Others</option>
+    </select>
+   </div>
+   <div class="field"><label>CV আপলোড</label><input type="file" accept=".pdf,.doc,.docx"></div>
+   <div class="field"><label>ছবি আপলোড</label><input type="file" accept="image/*"></div>
+   <p style="color:#a05a00;font-size:13px">এটি এখন প্রাথমিক ডেমো ফর্ম। তথ্য সার্ভারে জমা হচ্ছে না।</p>
+   <button type="submit">আবেদন জমা দিন</button>
+  </form>
+ </div>
+</div>
+
+<script>
+const jobs = [
+ {
+  id:"BJT-1001",
+  title:"অফিস সহকারী",
+  org:"নমুনা প্রতিষ্ঠান",
+  type:"বেসরকারি",
+  location:"ঢাকা",
+  qualification:"এইচএসসি",
+  vacancies:"১০ জন",
+  salary:"আলোচনা সাপেক্ষে",
+  fee:"৳৫০০",
+  deadline:"2027-01-15T23:59:59+06:00",
+  description:"অফিসের দৈনন্দিন কাজ, নথিপত্র সংরক্ষণ এবং প্রয়োজনীয় প্রশাসনিক কাজে সহায়তা করা।",
+  poster:""
+ },
+ {
+  id:"BJT-1002",
+  title:"কম্পিউটার অপারেটর",
+  org:"নমুনা প্রতিষ্ঠান",
+  type:"বেসরকারি",
+  location:"চট্টগ্রাম",
+  qualification:"এইচএসসি",
+  vacancies:"৫ জন",
+  salary:"১৫,০০০ - ২০,০০০ টাকা",
+  fee:"বিনামূল্যে",
+  deadline:"2027-02-10T23:59:59+06:00",
+  description:"কম্পিউটার পরিচালনা, ডাটা এন্ট্রি ও অফিসের ডিজিটাল কাজ সম্পন্ন করা।",
+  poster:""
+ },
+ {
+  id:"BJT-1003",
+  title:"হিসাব সহকারী",
+  org:"নমুনা প্রতিষ্ঠান",
+  type:"সরকারি",
+  location:"খুলনা",
+  qualification:"স্নাতক",
+  vacancies:"৩ জন",
+  salary:"বেতন স্কেল অনুযায়ী",
+  fee:"৳২০০",
+  deadline:"2027-02-20T23:59:59+06:00",
+  description:"হিসাব সংরক্ষণ ও আর্থিক নথিপত্র প্রস্তুত করার কাজ।",
+  poster:""
+ }
+];
+
+const jobList=document.getElementById("jobList");
+
+function isOpen(job){
+ return Date.now() < new Date(job.deadline).getTime();
+}
+
+function renderJobs(list=jobs){
+ jobList.innerHTML="";
+ const active=list.filter(isOpen);
+ if(!active.length){
+  jobList.innerHTML="<p>বর্তমানে কোনো সক্রিয় চাকরি পাওয়া যায়নি।</p>";
+  return;
+ }
+ active.forEach(job=>{
+  const card=document.createElement("article");
+  card.className="job";
+  card.innerHTML=`
+   <span class="badge">${job.type}</span>
+   <h3>${job.title}</h3>
+   <p>প্রতিষ্ঠান: ${job.org}</p>
+   <p>পদসংখ্যা: ${job.vacancies}</p>
+   <p>যোগ্যতা: ${job.qualification}</p>
+   <p>কর্মস্থল: ${job.location}</p>
+   <p>আবেদন ফি: ${job.fee}</p>
+   <button onclick="showDetails('${job.id}')">বিস্তারিত দেখুন</button>`;
+  jobList.appendChild(card);
+ });
+}
+
+function searchJobs(){
+ const q=document.getElementById("searchInput").value.toLowerCase().trim();
+ renderJobs(jobs.filter(j=>
+  (j.title+" "+j.org+" "+j.type+" "+j.location).toLowerCase().includes(q)
+ ));
+}
+
+function showDetails(id){
+ const job=jobs.find(j=>j.id===id);
+ if(!job || !isOpen(job)){
+  alert("এই চাকরির আবেদনের সময় শেষ হয়েছে।");
+  renderJobs();
+  return;
+ }
+ document.getElementById("jobDetails").style.display="block";
+ document.getElementById("jobDetails").innerHTML=`
+  <h2>${job.title}</h2>
+  <p>${job.org} | ${job.type}</p>
+  <div class="poster">
+   ${job.poster ? `<img src="${job.poster}" alt="চাকরির সার্কুলার" style="width:100%">` : `<p style="padding:70px 10px;text-align:center">এখানে Admin-এর আপলোড করা মূল চাকরির সার্কুলার ছবি দেখা যাবে।</p>`}
+  </div>
+  <h3>চাকরির বিস্তারিত</h3>
+  <table>
+   <tr><td>Job ID</td><td>${job.id}</td></tr>
+   <tr><td>প্রতিষ্ঠান</td><td>${job.org}</td></tr>
+   <tr><td>পদ</td><td>${job.title}</td></tr>
+   <tr><td>পদসংখ্যা</td><td>${job.vacancies}</td></tr>
+   <tr><td>যোগ্যতা</td><td>${job.qualification}</td></tr>
+   <tr><td>কর্মস্থল</td><td>${job.location}</td></tr>
+   <tr><td>বেতন</td><td>${job.salary}</td></tr>
+   <tr><td>আবেদন ফি</td><td>${job.fee}</td></tr>
+   <tr><td>শেষ তারিখ</td><td>${new Date(job.deadline).toLocaleString("bn-BD")}</td></tr>
+  </table>
+  <h3>দায়িত্ব ও কাজ</h3>
+  <p>${job.description}</p>
+  <div class="countdown" id="timer">কাউন্টডাউন হিসাব হচ্ছে...</div>
+  <button id="applyButton" onclick="openApply('${job.id}')">এখনই আবেদন করুন</button>`;
+ document.getElementById("jobModal").style.display="block";
+ updateTimer(job);
+}
+
+function updateTimer(job){
+ const timer=document.getElementById("timer");
+ const btn=document.getElementById("applyButton");
+ if(!timer)return;
+ const remaining=new Date(job.deadline).getTime()-Date.now();
+ if(remaining<=0){
+  timer.textContent="আবেদনের সময় শেষ।";
+  if(btn)btn.disabled=true;
+  renderJobs();
+  return;
+ }
+ const days=Math.floor(remaining/86400000);
+ const hours=Math.floor(remaining%86400000/3600000);
+ const mins=Math.floor(remaining%3600000/60000);
+ const secs=Math.floor(remaining%60000/1000);
+ timer.textContent=`আবেদনের সময় বাকি: ${days} দিন ${hours} ঘণ্টা ${mins} মিনিট ${secs} সেকেন্ড`;
+ setTimeout(()=>updateTimer(job),1000);
+}
+
+function closeModal(){
+ document.getElementById("jobModal").style.display="none";
+}
+function openApply(id){
+ const job=jobs.find(j=>j.id===id);
+ if(!job||!isOpen(job)){alert("আবেদনের সময় শেষ।");return;}
+ document.getElementById("applyJobName").textContent="পদ: "+job.title+" | Job ID: "+job.id;
+ document.getElementById("applyModal").style.display="block";
+}
+function closeApply(){
+ document.getElementById("applyModal").style.display="none";
+}
+function submitDemo(event){
+ event.preventDefault();
+ alert("এটি ডেমো ফর্ম। এখনো আবেদন সার্ভারে জমা দেওয়ার ব্যবস্থা যুক্ত হয়নি।");
+}
+renderJobs();
+</script>
+</body>
+</html>
