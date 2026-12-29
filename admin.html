@@ -40,7 +40,7 @@ th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}
 <input id="email" type="email" placeholder="Admin email">
 <label>Password</label>
 <input id="password" type="password" placeholder="Password">
-<button onclick="login()">Login</button>
+<button id="loginButton" onclick="login()">Login</button>
 <div id="message"></div>
 </div>
 
@@ -137,7 +137,15 @@ const SUPABASE_KEY =
 
 const db = window.supabase.createClient(
 SUPABASE_URL,
-SUPABASE_KEY
+SUPABASE_KEY,
+{
+  auth:{
+    persistSession:true,
+    autoRefreshToken:true,
+    detectSessionInUrl:true,
+    storageKey:"bd-jobs-today-admin-auth"
+  }
+}
 );
 
 const $ = id => document.getElementById(id);
@@ -149,37 +157,47 @@ $(id).textContent=text;
 async function login(){
 const email=$("email").value.trim();
 const password=$("password").value;
+const button=$("loginButton");
 
 if(!email || !password){
 showMessage("message","ইমেইল ও পাসওয়ার্ড দিন।");
 return;
 }
 
+button.disabled=true;
 showMessage("message","Login হচ্ছে...");
 
 try{
-const {error}=await db.auth.signInWithPassword({
+const {data,error}=await db.auth.signInWithPassword({
 email,password
 });
 
 if(error) throw error;
 
+if(!data.session || !data.user){
+throw new Error("Login session পাওয়া যায়নি।");
+}
+
 await checkAdmin();
 
 }catch(error){
 showMessage("message","Login Error: "+error.message);
+}finally{
+button.disabled=false;
 }
 }
 
 async function checkAdmin(){
 try{
-const {data:{user},error:userError}=await db.auth.getUser();
+const {data:{session},error:sessionError} =
+await db.auth.getSession();
 
-if(userError) throw userError;
+if(sessionError) throw sessionError;
 
-if(!user){
+if(!session || !session.user){
 $("loginBox").classList.remove("hidden");
 $("dashboard").classList.add("hidden");
+showMessage("message","Session পাওয়া যায়নি। আবার Login করুন।");
 return;
 }
 
@@ -199,7 +217,7 @@ showMessage("message","");
 await loadJobs();
 
 }catch(error){
-showMessage("message","Admin যাচাই সমস্যা: "+error.message);
+showMessage("message","Admin verification problem: "+error.message);
 }
 }
 
@@ -354,6 +372,13 @@ await loadJobs();
 alert("সমস্যা: "+error.message);
 }
 }
+
+db.auth.onAuthStateChange((event,session)=>{
+if(event==="SIGNED_OUT"){
+$("dashboard").classList.add("hidden");
+$("loginBox").classList.remove("hidden");
+}
+});
 
 checkAdmin();
 </script>
