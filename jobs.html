@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>চাকরির বিজ্ঞপ্তি - BD JOBS TODAY</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#172033;line-height:1.6}
+header{background:#123b70;color:white;padding:18px;text-align:center}
+header a{color:white}
+main{max-width:720px;margin:auto;padding:15px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 3px 15px #0001}
+h2{margin:0;color:#123b70}
+img{max-width:100%;border-radius:8px}
+select{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #ccd5e0;border-radius:7px;font-size:16px}
+.row{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #eee;padding:5px 0}
+.pre{white-space:pre-wrap}
+input,textarea{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #ccd5e0;border-radius:7px;font-size:16px}
+.edu{border:1px solid #ccd5e0;border-radius:9px;padding:12px;margin-bottom:10px}
+button.btn{width:100%;border:0;font-size:16px;cursor:pointer}
+.btn.wa{background:#128c4a}
+.btn{display:block;text-align:center;background:#1266c3;color:white;padding:13px;border-radius:7px;text-decoration:none;margin-top:12px}
+</style>
+</head>
+<body>
+<header><h1 style="margin:0">BD JOBS TODAY</h1><a href="/">মূল পাতা</a></header>
+<main id="list">Loading...</main>
+<script>
+const db=window.supabase.createClient(
+"https://bhewrmprvypfrrpncrxv.supabase.co",
+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJoZXdybXBydnlwZnJycG5jcnh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NDc3NjYsImV4cCI6MjExNDEyMzc2Nn0.lQJHWC4v5YmynL5Iu4ghUYQChG6HLIOaMcrCCoVRxk4",
+{auth:{persistSession:false,storageKey:"bjt-public"}}
+);
+const CAT={Government:"সরকারি",Private:"বেসরকারি",Bank:"ব্যাংক",NGO:"NGO",Teaching:"শিক্ষকতা",Office:"অফিস"};
+function el(tag,text,cls){
+const e=document.createElement(tag);
+if(text!=null) e.textContent=text;
+if(cls) e.className=cls;
+return e;
+}
+const date=d=>d?new Date(d).toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"}):"-";
+const row=(a,b)=>{const r=el("div",null,"row");r.append(el("span",a),el("b",b));return r;};
+
+function card(posts){
+const j=posts[0];
+const c=el("section",null,"card");
+c.append(el("h2",j.circular_title||j.title),el("div",j.organization));
+if(j.circular_url){
+const a=el("a");
+a.href=j.circular_url;a.target="_blank";a.rel="noopener";
+if(j.circular_url.toLowerCase().endsWith(".pdf")){
+a.textContent="মূল বিজ্ঞপ্তি (PDF) দেখুন";a.className="btn";
+}else{
+const img=el("img");img.src=j.circular_url;img.alt="মূল বিজ্ঞপ্তি";a.append(img);
+}
+c.append(a);
+}
+c.append(row("কর্মস্থল",j.location||"-"),row("আবেদন শুরু",date(j.application_start)),row("আবেদনের শেষ তারিখ",date(j.application_deadline)));
+if(j.description) c.append(el("p",j.description,"pre"));
+c.append(el("label","আবেদন করতে চাওয়া পদ"));
+const sel=el("select");
+posts.forEach((p,i)=>{const o=el("option",p.title);o.value=i;sel.append(o);});
+const info=el("div");
+c.append(sel,info);
+function show(){
+const p=posts[sel.value];
+const fee=Number(p.application_fee||0),charge=Number(p.service_charge||0);
+info.replaceChildren(
+row("ক্যাটাগরি",CAT[p.category]||p.category||"-"),
+row("শিক্ষাগত যোগ্যতা",p.qualification||"-"),
+row("পদসংখ্যা",p.vacancies),
+row("আবেদন ফি",fee+" টাকা"),
+row("সার্ভিস চার্জ",charge+" টাকা"),
+row("মোট",(fee+charge)+" টাকা")
+);
+if(new Date(p.application_deadline)<new Date()){
+info.append(el("p","আবেদনের সময় শেষ।"));
+}else{
+const apply=el("button","আবেদন করুন","btn");
+apply.type="button";
+apply.onclick=()=>{apply.hidden=true;info.append(applyForm(p,fee+charge));};
+info.append(apply);
+const a=el("a","হোয়াটসঅ্যাপে আবেদন করুন","btn wa");
+a.href="https://wa.me/8801332441952?text="+encodeURIComponent("আমি আবেদন করতে চাই: "+(j.circular_title||j.title)+" - "+p.title+" ("+p.job_code+")");
+info.append(a);
+}
+}
+sel.onchange=show;show();
+return c;
+}
+
+// টাকা পাঠানোর বিকাশ/রকেট নম্বর এখানে লিখুন, যেমন "01XXXXXXXXX"
+const PAY_NUMBER="";
+const EDU=["Primary","JSC / সমমান","SSC / সমমান","HSC / সমমান","Diploma","Honours","Degree","Masters","Others"];
+const field=(label,name,type="text",req=true)=>`<label>${label}${req?" *":""}</label><input name="${name}" type="${type}"${req?" required":""}>`;
+const fileField=(label,cls,accept,req)=>`<label>${label}${req?" *":""} (সর্বোচ্চ ৫ MB)</label><input class="${cls}" type="file" accept="${accept}"${req?" required":""}>`;
+
+function applyForm(job,total){
+const f=el("form");
+f.innerHTML=
+field("আবেদনকারীর নাম","applicant_name")+
+field("পিতার নাম","father_name")+
+field("মাতার নাম","mother_name")+
+field("জন্ম তারিখ","date_of_birth","date")+
+`<label>লিঙ্গ *</label><select name="gender" required><option value="">বাছাই করুন</option><option>পুরুষ</option><option>নারী</option><option>অন্যান্য</option></select>`+
+field("মোবাইল নম্বর","phone","tel")+
+field("ইমেইল","email","email",false)+
+`<label>ঠিকানা *</label><textarea name="address" required></textarea>
+<h3>শিক্ষাগত যোগ্যতা</h3><div class="edus"></div>
+<button type="button" class="btn add">+ আরেকটি যোগ্যতা যোগ করুন</button>`+
+fileField("আপনার ছবি","photo","image/jpeg,image/png",true)+
+fileField("CV","cv","application/pdf,image/jpeg,image/png",false)+
+(total>0?`<h3>পেমেন্ট: ${total} টাকা</h3><p>${PAY_NUMBER?"এই নম্বরে টাকা পাঠান: "+PAY_NUMBER:"টাকা পাঠানোর নম্বর জানতে WhatsApp করুন।"}</p>
+<label>পেমেন্ট মাধ্যম *</label><select name="method" required><option>বিকাশ</option><option>রকেট</option></select>`+
+field("যে নম্বর থেকে পাঠিয়েছেন","sender_number","tel")+
+field("Transaction ID","transaction_id"):"")+
+`<button class="btn send">আবেদন জমা দিন</button><p class="msg" aria-live="polite"></p>`;
+
+const edus=f.querySelector(".edus");
+function addEdu(){
+const d=el("div",null,"edu");
+d.innerHTML=`<label>পরীক্ষার নাম *</label><select class="exam_name" required><option value="">বাছাই করুন</option>${EDU.map(x=>`<option>${x}</option>`).join("")}</select>
+<label>প্রতিষ্ঠান</label><input class="institution">
+<label>বোর্ড / বিশ্ববিদ্যালয়</label><input class="board">
+<label>পাসের সাল</label><input class="passing_year" type="number" min="1970" max="2027">
+<label>ফলাফল</label><input class="result">`+
+fileField("সার্টিফিকেট / মার্কশিট","cert","application/pdf,image/jpeg,image/png",false);
+edus.append(d);
+}
+f.querySelector(".add").onclick=addEdu;
+addEdu();
+
+f.onsubmit=async e=>{
+e.preventDefault();
+const msg=f.querySelector(".msg"),send=f.querySelector(".send");
+for(const input of f.querySelectorAll('input[type="file"]')){
+if(input.files[0]&&input.files[0].size>5*1024*1024){msg.textContent="প্রতিটি ফাইল ৫ MB-এর কম হতে হবে।";return;}
+}
+send.disabled=true;
+msg.textContent="জমা হচ্ছে, অপেক্ষা করুন...";
+try{
+const folder="applications/"+crypto.randomUUID();
+const upload=async(input,name)=>{
+const file=input.files[0];
+if(!file) return null;
+const path=folder+"/"+name+"."+file.name.split(".").pop().toLowerCase();
+const {error}=await db.storage.from("applicant-documents").upload(path,file);
+if(error) throw error;
+return path;
+};
+const data=Object.fromEntries(new FormData(f));
+data.job_id=job.id;
+data.photo_url=await upload(f.querySelector(".photo"),"photo");
+data.cv_url=await upload(f.querySelector(".cv"),"cv");
+data.education=[];
+let n=0;
+for(const d of edus.children){
+const row={};
+["exam_name","institution","board","passing_year","result"].forEach(k=>row[k]=d.querySelector("."+k).value.trim());
+row.certificate_url=await upload(d.querySelector(".cert"),"certificate-"+(++n));
+data.education.push(row);
+}
+const {data:code,error}=await db.rpc("submit_application",{payload:data});
+if(error) throw error;
+f.replaceChildren(el("h3","আবেদন জমা হয়েছে"),el("p","আপনার আবেদন নম্বর: "+code+" (লিখে রাখুন)"));
+}catch(err){
+msg.textContent="জমা হয়নি: "+err.message;
+send.disabled=false;
+}
+};
+return f;
+}
+
+async function load(){
+const list=document.getElementById("list");
+const {data,error}=await db.from("jobs").select("*").eq("published",true).order("created_at",{ascending:false});
+if(error){list.textContent="বিজ্ঞপ্তি লোড হয়নি: "+error.message;return;}
+if(!data.length){list.textContent="এখন কোনো বিজ্ঞপ্তি নেই।";return;}
+const groups=new Map();
+data.forEach(j=>{
+const key=String(j.job_code).replace(/^(BJT-\d+)-\d+$/,"$1");
+if(!groups.has(key)) groups.set(key,[]);
+groups.get(key).push(j);
+});
+list.replaceChildren(...[...groups.values()].map(card));
+}
+load();
+</script>
+</body>
+</html>
