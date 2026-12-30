@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BD JOBS TODAY - Admin Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#172033}
+header{background:#123b70;color:white;padding:22px;text-align:center}
+.container{max-width:1100px;margin:25px auto;padding:15px}
+.card{background:white;padding:22px;border-radius:12px;margin-bottom:20px;box-shadow:0 3px 15px #0001}
+h2{margin-top:0;color:#123b70}
+h3{color:#123b70}
+.post{border:1px solid #ccd5e0;border-radius:9px;padding:15px;margin-bottom:12px}
+input,select,textarea{width:100%;padding:12px;margin:7px 0 15px;border:1px solid #ccd5e0;border-radius:7px;font-size:15px}
+button{background:#1266c3;color:white;border:0;padding:11px 17px;border-radius:7px;cursor:pointer;margin:4px}
+button.danger{background:#dc3545}
+button.gray{background:#64748b}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}
+.hidden{display:none}
+#message,#jobMessage{white-space:pre-wrap;margin:10px 0}
+@media(max-width:650px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+<h2 style="color:white">BD JOBS TODAY</h2>
+<p>Administrator Dashboard</p>
+</header>
+
+<div class="container">
+
+<div class="card" id="loginBox">
+<h2>Admin Login</h2>
+<label>Email Address</label>
+<input id="email" type="email" placeholder="Admin email">
+<label>Password</label>
+<input id="password" type="password" placeholder="Password">
+<button id="loginButton" onclick="login()">Login</button>
+<div id="message"></div>
+</div>
+
+<div id="dashboard" class="hidden">
+
+<div class="card">
+<h2>Admin Dashboard</h2>
+<p>স্বাগতম, Administrator</p>
+<button class="danger" onclick="logout()">Logout</button>
+</div>
+
+<div class="card">
+<h2>নতুন চাকরির বিজ্ঞপ্তি প্রকাশ</h2>
+
+<label>চাকরির নাম *</label>
+<input id="circularTitle" placeholder="যেমন: অফিস নিয়োগ বিজ্ঞপ্তি ২০২৭">
+
+<label>প্রতিষ্ঠানের নাম *</label>
+<input id="organization" placeholder="প্রতিষ্ঠানের নাম">
+
+<label>কর্মস্থল</label>
+<input id="location" placeholder="Dhaka">
+
+<label>আবেদনের শুরুর তারিখ</label>
+<input id="start" type="datetime-local">
+
+<label>আবেদনের শেষ তারিখ *</label>
+<input id="deadline" type="datetime-local">
+
+<label>মূল বিজ্ঞপ্তির ছবি অথবা PDF (সর্বোচ্চ ৫ MB)</label>
+<input id="circular" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+
+<label>চাকরির বিস্তারিত</label>
+<textarea id="description" rows="5"></textarea>
+
+<h3>পদসমূহ</h3>
+<div id="posts"></div>
+<button type="button" class="gray" onclick="addPost()">+ আরেকটি পদ যোগ করুন</button>
+
+<button id="publishButton" onclick="addJob()">চাকরি প্রকাশ করুন</button>
+<div id="jobMessage"></div>
+</div>
+
+<div class="card">
+<h2>চাকরির তালিকা</h2>
+<button class="gray" onclick="loadJobs()">Refresh</button>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Job ID</th>
+<th>চাকরির নাম</th>
+<th>পদ</th>
+<th>প্রতিষ্ঠান</th>
+<th>পদসংখ্যা</th>
+<th>ফি</th>
+<th>চার্জ</th>
+<th>মোট</th>
+<th>বিজ্ঞপ্তি</th>
+<th>অবস্থা</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="jobList"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+</div>
+
+<script>
+const SUPABASE_URL =
+"https://bhewrmprvypfrrpncrxv.supabase.co";
+
+const SUPABASE_KEY =
+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJoZXdybXBydnlwZnJycG5jcnh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NDc3NjYsImV4cCI6MjExNDEyMzc2Nn0.lQJHWC4v5YmynL5Iu4ghUYQChG6HLIOaMcrCCoVRxk4";
+
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY,
+{
+  auth:{
+    persistSession:true,
+    autoRefreshToken:true,
+    detectSessionInUrl:true,
+    storageKey:"bd-jobs-today-admin-auth"
+  }
+}
+);
+
+const $ = id => document.getElementById(id);
+
+function showMessage(id,text){
+$(id).textContent=text;
+}
+
+async function login(){
+const email=$("email").value.trim();
+const password=$("password").value;
+const button=$("loginButton");
+
+if(!email || !password){
+showMessage("message","ইমেইল ও পাসওয়ার্ড দিন।");
+return;
+}
+
+button.disabled=true;
+showMessage("message","Login হচ্ছে...");
+
+try{
+const {data,error}=await db.auth.signInWithPassword({
+email,password
+});
+
+if(error) throw error;
+
+if(!data.session || !data.user){
+throw new Error("Login session পাওয়া যায়নি।");
+}
+
+await checkAdmin();
+
+}catch(error){
+showMessage("message","Login Error: "+error.message);
+}finally{
+button.disabled=false;
+}
+}
+
+async function checkAdmin(){
+try{
+const {data:{session},error:sessionError} =
+await db.auth.getSession();
+
+if(sessionError) throw sessionError;
+
+if(!session || !session.user){
+$("loginBox").classList.remove("hidden");
+$("dashboard").classList.add("hidden");
+showMessage("message","Session পাওয়া যায়নি। আবার Login করুন।");
+return;
+}
+
+const {data,error}=await db.rpc("is_admin");
+
+if(error) throw error;
+
+if(data!==true){
+await db.auth.signOut();
+showMessage("message","এই অ্যাকাউন্টে Admin অনুমতি নেই।");
+return;
+}
+
+$("loginBox").classList.add("hidden");
+$("dashboard").classList.remove("hidden");
+showMessage("message","");
+await loadJobs();
+
+}catch(error){
+showMessage("message","Admin verification problem: "+error.message);
+}
+}
+
+async function logout(){
+await db.auth.signOut();
+location.reload();
+}
+
+const POSTS=["অফিস সহকারী","অফিস সহকারী কাম কম্পিউটার অপারেটর","কম্পিউটার অপারেটর","ডাটা এন্ট্রি অপারেটর","অফিস সহায়ক","হিসাব সহকারী","ক্যাশিয়ার","সহকারী শিক্ষক","মার্কেটিং অফিসার","ড্রাইভার","নিরাপত্তা প্রহরী","পরিচ্ছন্নতা কর্মী"];
+const CATEGORIES=[["Government","সরকারি"],["Private","বেসরকারি"],["Bank","ব্যাংক"],["NGO","NGO"],["Teaching","শিক্ষকতা"],["Office","অফিস"]];
+const EDUCATION=["Primary","JSC / সমমান","SSC / সমমান","HSC / সমমান","Diploma","Honours","Degree","Masters","Others"];
+
+function addPost(){
+const box=document.createElement("div");
+box.className="post";
+box.innerHTML=`
+<label>পদের নাম *</label>
+<select class="p-name">
+<option value="">পদ বাছাই করুন</option>
+${POSTS.map(x=>`<option>${x}</option>`).join("")}
+<option value="other">অন্যান্য (নিজে লিখুন)</option>
+</select>
+<input class="p-other hidden" placeholder="পদের নাম লিখুন">
+<label>সরকারি / বেসরকারি</label>
+<select class="p-category">${CATEGORIES.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select>
+<div class="grid">
+<div><label>পদসংখ্যা</label><input class="p-vacancies" type="number" min="1" value="1"></div>
+<div><label>আবেদন ফি (টাকা)</label><input class="p-fee" type="number" min="0" value="0"></div>
+<div><label>আবেদন করতে সার্ভিস চার্জ (টাকা)</label><input class="p-charge" type="number" min="0" value="0"></div>
+</div>
+<label>শিক্ষাগত যোগ্যতা *</label>
+<select class="p-education">
+<option value="">যোগ্যতা বাছাই করুন</option>
+${EDUCATION.map(x=>`<option>${x}</option>`).join("")}
+</select>
+<p><b class="p-total">মোট: 0 টাকা</b></p>
+<button type="button" class="danger">এই পদ বাদ দিন</button>`;
+const name=box.querySelector(".p-name");
+name.onchange=()=>box.querySelector(".p-other").classList.toggle("hidden",name.value!=="other");
+box.querySelector("button.danger").onclick=()=>{
+if($("posts").children.length>1) box.remove();
+};
+box.addEventListener("input",()=>{
+box.querySelector(".p-total").textContent="মোট: "+(Number(box.querySelector(".p-fee").value)+Number(box.querySelector(".p-charge").value))+" টাকা";
+});
+$("posts").appendChild(box);
+}
+
+async function addJob(){
+const organization=$("organization").value.trim();
+const deadline=$("deadline").value;
+const circularTitle=$("circularTitle").value.trim();
+const file=$("circular").files[0];
+
+if(!circularTitle || !organization || !deadline){
+showMessage("jobMessage","চাকরির নাম, প্রতিষ্ঠানের নাম ও শেষ তারিখ পূরণ করুন।");
+return;
+}
+if(new Date(deadline).getTime()<=Date.now()){
+showMessage("jobMessage","শেষ তারিখ ভবিষ্যতের হতে হবে।");
+return;
+}
+if(file && file.size>5*1024*1024){
+showMessage("jobMessage","ফাইলটি ৫ MB-এর কম হতে হবে।");
+return;
+}
+
+const code="BJT-"+Date.now();
+const jobs=[];
+let number=0;
+
+for(const box of $("posts").children){
+number++;
+const v=c=>box.querySelector(c).value.trim();
+const title=v(".p-name")==="other"?v(".p-other"):v(".p-name");
+const education=v(".p-education");
+if(!title || !education){
+showMessage("jobMessage",number+" নম্বর পদের নাম ও শিক্ষাগত যোগ্যতা দিন।");
+return;
+}
+jobs.push({
+job_code:code+"-"+number,
+title:title,
+circular_title:circularTitle,
+organization:organization,
+category:v(".p-category"),
+location:$("location").value.trim(),
+qualification:education,
+vacancies:Number(v(".p-vacancies"))||1,
+application_fee:Number(v(".p-fee"))||0,
+service_charge:Number(v(".p-charge"))||0,
+application_start:$("start").value
+?new Date($("start").value).toISOString():null,
+application_deadline:new Date(deadline).toISOString(),
+description:$("description").value.trim(),
+published:true
+});
+}
+
+const button=$("publishButton");
+button.disabled=true;
+showMessage("jobMessage","চাকরি প্রকাশ হচ্ছে...");
+
+try{
+if(file){
+const ext=file.name.split(".").pop().toLowerCase();
+const path=code+"."+ext;
+const {error:uploadError}=await db.storage.from("job-circulars").upload(path,file);
+if(uploadError) throw uploadError;
+const url=db.storage.from("job-circulars").getPublicUrl(path).data.publicUrl;
+jobs.forEach(j=>j.circular_url=url);
+}
+
+const {error}=await db.from("jobs").insert(jobs);
+if(error) throw error;
+
+showMessage("jobMessage",jobs.length+"টি পদ সফলভাবে প্রকাশ হয়েছে।");
+["circularTitle","organization","location","start","deadline","description","circular"]
+.forEach(id=>$(id).value="");
+$("posts").innerHTML="";
+addPost();
+await loadJobs();
+
+}catch(error){
+showMessage("jobMessage","সমস্যা: "+error.message);
+}finally{
+button.disabled=false;
+}
+}
+
+async function loadJobs(){
+const list=$("jobList");
+list.innerHTML="<tr><td colspan='11'>Loading...</td></tr>";
+
+try{
+const {data,error}=await db.from("jobs")
+.select("*")
+.order("created_at",{ascending:false});
+
+if(error) throw error;
+
+if(!data || data.length===0){
+list.innerHTML="<tr><td colspan='11'>কোনো চাকরি নেই।</td></tr>";
+return;
+}
+
+list.innerHTML="";
+
+data.forEach(job=>{
+const tr=document.createElement("tr");
+
+[
+job.job_code,
+job.circular_title,
+job.title,
+job.organization,
+job.vacancies,
+job.application_fee,
+job.service_charge,
+Number(job.application_fee||0)+Number(job.service_charge||0),
+job.circular_url?"link":"-",
+job.published?"Published":"Unpublished"
+].forEach(value=>{
+const td=document.createElement("td");
+if(value==="link"&&job.circular_url){
+const a=document.createElement("a");
+a.href=job.circular_url;
+a.target="_blank";
+a.rel="noopener";
+a.textContent="দেখুন";
+td.appendChild(a);
+}else{
+td.textContent=value??"";
+}
+tr.appendChild(td);
+});
+
+const action=document.createElement("td");
+
+const toggle=document.createElement("button");
+toggle.textContent=job.published?"Unpublish":"Publish";
+toggle.className="gray";
+toggle.onclick=()=>toggleJob(job.id,job.published);
+
+const del=document.createElement("button");
+del.textContent="Delete";
+del.className="danger";
+del.onclick=()=>deleteJob(job.id);
+
+action.append(toggle,del);
+tr.appendChild(action);
+list.appendChild(tr);
+});
+
+}catch(error){
+list.innerHTML="";
+const tr=document.createElement("tr");
+const td=document.createElement("td");
+td.colSpan=11;
+td.textContent="Error: "+error.message;
+tr.appendChild(td);
+list.appendChild(tr);
+}
+}
+
+async function toggleJob(id,current){
+try{
+const {error}=await db.from("jobs")
+.update({published:!current})
+.eq("id",id);
+
+if(error) throw error;
+
+await loadJobs();
+
+}catch(error){
+alert("সমস্যা: "+error.message);
+}
+}
+
+async function deleteJob(id){
+if(!confirm("এই চাকরির বিজ্ঞপ্তি মুছে ফেলবেন?")) return;
+
+try{
+const {error}=await db.from("jobs")
+.delete()
+.eq("id",id);
+
+if(error) throw error;
+
+await loadJobs();
+
+}catch(error){
+alert("সমস্যা: "+error.message);
+}
+}
+
+db.auth.onAuthStateChange((event,session)=>{
+if(event==="SIGNED_OUT"){
+$("dashboard").classList.add("hidden");
+$("loginBox").classList.remove("hidden");
+}
+});
+
+addPost();
+checkAdmin();
+</script>
+
+</body>
+</html>
