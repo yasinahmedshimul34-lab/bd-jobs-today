@@ -189,7 +189,7 @@ q(".pay").querySelectorAll("input").forEach(x=>x.disabled=!total);
 sel.onchange=pick;pick();
 
 const number=()=>{q(".num").innerHTML=f.querySelector('[name="method"]:checked').value==="Bank Transfer"
-?"ব্যাংক অ্যাকাউন্ট নম্বর<br><b style=\"font-size:22px;overflow-wrap:anywhere\">0662122000000015</b><br>Bank Transfer"
+?"ব্যাংক অ্যাকাউন্ট নম্বর<br><b style=\"font-size:22px;overflow-wrap:anywhere\">0662122000000015</b><br>অ্যাকাউন্টের নাম: MD EASHIN ALI<br>শাখা: Chuadanga<br>Bank Transfer"
 :`পেমেন্ট অ্যাকাউন্ট নম্বর<br><b>${PAY_NUMBER}</b><br>Send Money`;};
 f.querySelectorAll('[name="method"]').forEach(r=>r.onchange=number);number();
 
