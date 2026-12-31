@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BD JOBS TODAY | বাংলাদেশের চাকরির পোর্টাল</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -20,7 +21,6 @@ nav a{color:white;text-decoration:none;font-size:14px}
 .search input{flex:1;min-width:0;border:0;padding:12px;outline:none;font-size:15px}
 button{background:#087c65;color:white;border:0;padding:12px 20px;border-radius:6px;cursor:pointer;font-weight:bold}
 button:hover{background:#065e4e}
-button:disabled{opacity:.5;cursor:not-allowed}
 .container{max-width:1150px;margin:30px auto;padding:0 16px}
 .section-title{font-size:23px;margin-bottom:18px;color:#16385d}
 .categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px;margin-bottom:35px}
@@ -29,7 +29,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:17px}
 .job{background:white;border:1px solid #e5eaf0;border-radius:10px;padding:19px;box-shadow:0 3px 12px #00000008}
 .job h3{color:#164a73;margin:8px 0}
-.tag{display:inline-block;background:#e6f5f0;color:#08765b;padding:4px 9px;border-radius:5px;font-size:12px;margin:3px}
 .job p{font-size:14px;margin:5px 0;color:#4b5563}
 .job button{margin-top:12px}
 .badge{background:#fff1d7;color:#805400;padding:4px 8px;border-radius:4px;font-size:12px}
@@ -43,14 +42,12 @@ footer a{color:#ffcf76;text-decoration:none}
 .modal{display:none;position:fixed;inset:0;background:#0009;z-index:10;overflow:auto;padding:20px}
 .modal-content{background:white;max-width:700px;margin:30px auto;padding:25px;border-radius:10px}
 .close{float:right;background:#e8edf2;color:#222;padding:7px 12px}
-.field{margin:12px 0}
-.field label{display:block;font-weight:bold;margin-bottom:5px}
-.field input,.field select,.field textarea{width:100%;padding:11px;border:1px solid #ccd5df;border-radius:5px;font-size:14px}
-.poster{width:100%;max-height:500px;object-fit:contain;background:#f1f3f5;margin:15px 0}
-.details{display:none}
+.poster{width:100%;background:#f1f3f5;margin:15px 0;text-align:center;clear:both}
+.poster img{width:100%;max-height:500px;object-fit:contain}
 .details table{width:100%;border-collapse:collapse;margin:15px 0}
 .details td{border:1px solid #e0e5eb;padding:9px;font-size:14px}
 .countdown{background:#fff5df;padding:15px;border-radius:8px;margin:15px 0;color:#795400}
+.apply{display:block;text-align:center;background:#087c65;color:white;padding:12px;border-radius:6px;text-decoration:none;font-weight:bold;margin-top:10px}
 @media(max-width:600px){
  header{justify-content:center;text-align:center}
  nav{justify-content:center}
@@ -58,6 +55,13 @@ footer a{color:#ffcf76;text-decoration:none}
  .search{flex-direction:column}
  .search button{width:100%}
 }
+#reviewForm input,#reviewForm select,#reviewForm textarea{width:100%;padding:11px;margin:6px 0;border:1px solid #ccd5df;border-radius:5px;font-size:14px}
+.review{border-bottom:1px solid #e5eaf0;padding:10px 0}
+.stars{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:6px;margin:6px 0}
+#reviewForm .stars input{position:absolute;opacity:0;width:1px}
+.stars label{font-size:36px;color:#ccd5df;cursor:pointer}
+.stars input:checked~label,.stars label:hover,.stars label:hover~label{color:#e39b00}
+.stars input:focus-visible+label{outline:2px solid #087c65}
 </style>
 </head>
 
@@ -92,52 +96,48 @@ footer a{color:#ffcf76;text-decoration:none}
    <div class="category"><strong>বেসরকারি চাকরি</strong><small>Private Jobs</small></div>
    <div class="category"><strong>ব্যাংক চাকরি</strong><small>Bank Jobs</small></div>
    <div class="category"><strong>এনজিও চাকরি</strong><small>NGO Jobs</small></div>
-   <div class="category"><strong>শিক্ষক নিয়োগ</strong><small>Teaching Jobs</small></div>
+   <div class="category"><strong>শিক্ষক নিয়োগ</strong><small>Teaching Jobs</small></div>
    <div class="category"><strong>অফিস চাকরি</strong><small>Office Jobs</small></div>
   </div>
  </section>
 
  <section id="jobs">
   <h2 class="section-title">সর্বশেষ চাকরির বিজ্ঞপ্তি</h2>
-  <div class="jobs" id="jobList"></div>
+  <div class="jobs" id="jobList"><p>Loading...</p></div>
+ </section>
+
+ <section class="info" id="reviews">
+  <h2 class="section-title">আবেদনকারীদের রিভিউ</h2>
+  <p id="average"></p>
+  <div id="reviewList"></div>
+  <form id="reviewForm">
+   <input name="p_code" placeholder="আপনার আবেদন নম্বর (APP-...)" required>
+   <input name="p_name" placeholder="আপনার নাম" maxlength="60" required>
+   <div class="stars" role="radiogroup" aria-label="রেটিং"><input type="radio" name="p_rating" id="s5" value="5" required><label for="s5" title="5 তারকা">★</label><input type="radio" name="p_rating" id="s4" value="4" required><label for="s4" title="4 তারকা">★</label><input type="radio" name="p_rating" id="s3" value="3" required><label for="s3" title="3 তারকা">★</label><input type="radio" name="p_rating" id="s2" value="2" required><label for="s2" title="2 তারকা">★</label><input type="radio" name="p_rating" id="s1" value="1" required><label for="s1" title="1 তারকা">★</label></div>
+   <textarea name="p_comment" rows="3" placeholder="আপনার মতামত" maxlength="500" required></textarea>
+   <button>রিভিউ দিন</button>
+   <p id="reviewMessage"></p>
+  </form>
  </section>
 
  <section class="info" id="about">
   <h2 class="section-title">BD JOBS TODAY সম্পর্কে</h2>
-  <p>BD JOBS TODAY বাংলাদেশের চাকরিপ্রার্থীদের জন্য একটি অনলাইন চাকরির পোর্টাল। এখানে সরকারি ও বেসরকারি চাকরির বিজ্ঞপ্তি, চাকরির বিস্তারিত এবং অনলাইন আবেদন করার সুবিধা দেওয়ার পরিকল্পনা রয়েছে।</p>
+  <p>BD JOBS TODAY বাংলাদেশের চাকরিপ্রার্থীদের জন্য একটি অনলাইন চাকরির পোর্টাল। এখানে সরকারি ও বেসরকারি চাকরির বিজ্ঞপ্তি, চাকরির বিস্তারিত এবং অনলাইন আবেদন করার সুবিধা রয়েছে।</p>
  </section>
 
  <section class="info" id="contact">
   <h2 class="section-title">যোগাযোগ করুন</h2>
-
-  <p>
-   WhatsApp:
-   <a href="https://wa.me/8801332441952" target="_blank" rel="noopener">
-    01332441952
-   </a>
-  </p>
-
-  <p>
-   Email:
-   <a href="mailto:yasinahmedshimul34@gmail.com">
-    yasinahmedshimul34@gmail.com
-   </a>
-  </p>
-
-  <p>
-   Facebook:
-   <a href="https://facebook.com/BDjobsToday34" target="_blank" rel="noopener">
-    BD JOBS TODAY
-   </a>
-  </p>
+  <p>Phone: <a href="tel:+8809638346184">+8809638346184</a></p>
+  <p>WhatsApp: <a href="https://wa.me/8801332441952" target="_blank" rel="noopener">01332441952</a></p>
+  <p>Email: <a href="mailto:yasinahmedshimul34@gmail.com">yasinahmedshimul34@gmail.com</a></p>
+  <p>Facebook: <a href="https://facebook.com/BDjobsToday34" target="_blank" rel="noopener">BD JOBS TODAY</a></p>
  </section>
 
 </main>
 
 <footer>
  <h2>BD JOBS TODAY</h2>
- <p>আপনার ক্যারিয়ার গড়ার বিশ্বস্ত সঙ্গী</p>
-
+ <p>আপনার ক্যারিয়ার গড়ার বিশ্বস্ত সঙ্গী</p>
  <p style="margin-top:12px">
   <a href="#about">About</a> |
   <a href="#contact">Contact</a> |
@@ -146,44 +146,22 @@ footer a{color:#ffcf76;text-decoration:none}
  </p>
 
  <div class="social-icons">
-
-  <!-- WhatsApp Icon -->
-  <a href="https://wa.me/8801332441952"
-     target="_blank"
-     rel="noopener"
-     aria-label="WhatsApp">
+  <a href="https://wa.me/8801332441952" target="_blank" rel="noopener" aria-label="WhatsApp">
    <svg viewBox="0 0 24 24" fill="#25D366">
     <path d="M20.52 3.48A11.9 11.9 0 0 0 12.04 0C5.46 0 .1 5.35.1 11.94c0 2.1.55 4.15 1.6 5.96L0 24l6.25-1.64a11.9 11.9 0 0 0 5.78 1.47h.01c6.58 0 11.94-5.35 11.94-11.94a11.9 11.9 0 0 0-3.46-8.41ZM12.04 21.8a9.9 9.9 0 0 1-5.05-1.38l-.36-.21-3.71.97.99-3.61-.23-.37a9.9 9.9 0 1 1 8.36 4.6Zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.39-1.47-.88-.78-1.48-1.75-1.65-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.38-.03-.53-.07-.15-.67-1.62-.92-2.22-.24-.58-.48-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.08 4.48.71.31 1.27.5 1.7.64.72.23 1.37.2 1.89.12.58-.09 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z"/>
    </svg>
   </a>
-
-  <!-- Facebook Icon -->
-  <a href="https://facebook.com/BDjobsToday34"
-     target="_blank"
-     rel="noopener"
-     aria-label="Facebook">
+  <a href="https://facebook.com/BDjobsToday34" target="_blank" rel="noopener" aria-label="Facebook">
    <svg viewBox="0 0 24 24" fill="#1877F2">
     <path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.14 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.03 1.79-4.71 4.53-4.71 1.31 0 2.68.24 2.68.24v2.96h-1.51c-1.49 0-1.95.93-1.95 1.88v2.29h3.32l-.53 3.49h-2.79V24C19.61 23.14 24 18.1 24 12.07Z"/>
    </svg>
   </a>
-
  </div>
 
- <p>
-  WhatsApp:
-  <a href="https://wa.me/8801332441952">01332441952</a>
- </p>
-
- <p>
-  Email:
-  <a href="mailto:yasinahmedshimul34@gmail.com">
-   yasinahmedshimul34@gmail.com
-  </a>
- </p>
-
- <p style="margin-top:15px">
-  © 2026 BD JOBS TODAY. All Rights Reserved.
- </p>
+ <p>Phone: <a href="tel:+8809638346184">+8809638346184</a></p>
+ <p>WhatsApp: <a href="https://wa.me/8801332441952">01332441952</a></p>
+ <p>Email: <a href="mailto:yasinahmedshimul34@gmail.com">yasinahmedshimul34@gmail.com</a></p>
+ <p style="margin-top:15px">© 2027 BD JOBS TODAY. All Rights Reserved.</p>
 </footer>
 
 <div class="modal" id="jobModal">
@@ -193,287 +171,131 @@ footer a{color:#ffcf76;text-decoration:none}
  </div>
 </div>
 
-<div class="modal" id="applyModal">
- <div class="modal-content">
-  <button class="close" onclick="closeApply()">বন্ধ করুন ✕</button>
-  <h2>চাকরির আবেদন ফর্ম</h2>
-  <p id="applyJobName"></p>
-
-  <form onsubmit="submitDemo(event)">
-   <div class="field">
-    <label>আবেদনকারীর নাম (বাংলা)</label>
-    <input required>
-   </div>
-
-   <div class="field">
-    <label>Applicant Name (English)</label>
-    <input required>
-   </div>
-
-   <div class="field">
-    <label>পিতার নাম</label>
-    <input required>
-   </div>
-
-   <div class="field">
-    <label>মাতার নাম</label>
-    <input required>
-   </div>
-
-   <div class="field">
-    <label>জন্ম তারিখ</label>
-    <input type="date" required>
-   </div>
-
-   <div class="field">
-    <label>লিঙ্গ</label>
-    <select required>
-     <option value="">নির্বাচন করুন</option>
-     <option>পুরুষ</option>
-     <option>মহিলা</option>
-     <option>অন্যান্য</option>
-    </select>
-   </div>
-
-   <div class="field">
-    <label>মোবাইল নম্বর</label>
-    <input type="tel" required>
-   </div>
-
-   <div class="field">
-    <label>ইমেইল</label>
-    <input type="email">
-   </div>
-
-   <div class="field">
-    <label>শিক্ষাগত যোগ্যতা</label>
-    <select required>
-     <option value="">নির্বাচন করুন</option>
-     <option>PSC</option>
-     <option>JSC</option>
-     <option>SSC / Dakhil</option>
-     <option>HSC / Alim</option>
-     <option>Diploma</option>
-     <option>Bachelor / Honours</option>
-     <option>Degree</option>
-     <option>Masters</option>
-     <option>PhD</option>
-     <option>Others</option>
-    </select>
-   </div>
-
-   <div class="field">
-    <label>CV আপলোড</label>
-    <input type="file" accept=".pdf,.doc,.docx">
-   </div>
-
-   <div class="field">
-    <label>ছবি আপলোড</label>
-    <input type="file" accept="image/*">
-   </div>
-
-   <p style="color:#a05a00;font-size:13px">
-    এটি এখন প্রাথমিক ডেমো ফর্ম। তথ্য সার্ভারে জমা হচ্ছে না।
-   </p>
-
-   <button type="submit">আবেদন জমা দিন</button>
-  </form>
- </div>
-</div>
-
 <script>
-const jobs = [
- {
-  id:"BJT-1001",
-  title:"অফিস সহকারী",
-  org:"নমুনা প্রতিষ্ঠান",
-  type:"বেসরকারি",
-  location:"ঢাকা",
-  qualification:"এইচএসসি",
-  vacancies:"১০ জন",
-  salary:"আলোচনা সাপেক্ষে",
-  fee:"৳৫০০",
-  deadline:"2027-01-15T23:59:59+06:00",
-  description:"অফিসের দৈনন্দিন কাজ, নথিপত্র সংরক্ষণ এবং প্রয়োজনীয় প্রশাসনিক কাজে সহায়তা করা।",
-  poster:""
- },
- {
-  id:"BJT-1002",
-  title:"কম্পিউটার অপারেটর",
-  org:"নমুনা প্রতিষ্ঠান",
-  type:"বেসরকারি",
-  location:"চট্টগ্রাম",
-  qualification:"এইচএসসি",
-  vacancies:"৫ জন",
-  salary:"১৫,০০০ - ২০,০০০ টাকা",
-  fee:"বিনামূল্যে",
-  deadline:"2027-02-10T23:59:59+06:00",
-  description:"কম্পিউটার পরিচালনা, ডাটা এন্ট্রি ও অফিসের ডিজিটাল কাজ সম্পন্ন করা।",
-  poster:""
- },
- {
-  id:"BJT-1003",
-  title:"হিসাব সহকারী",
-  org:"নমুনা প্রতিষ্ঠান",
-  type:"সরকারি",
-  location:"খুলনা",
-  qualification:"স্নাতক",
-  vacancies:"৩ জন",
-  salary:"বেতন স্কেল অনুযায়ী",
-  fee:"৳২০০",
-  deadline:"2027-02-20T23:59:59+06:00",
-  description:"হিসাব সংরক্ষণ ও আর্থিক নথিপত্র প্রস্তুত করার কাজ।",
-  poster:""
- }
-];
-
+const db=window.supabase.createClient(
+"https://bhewrmprvypfrrpncrxv.supabase.co",
+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJoZXdybXBydnlwZnJycG5jcnh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1NDc3NjYsImV4cCI6MjExNDEyMzc2Nn0.lQJHWC4v5YmynL5Iu4ghUYQChG6HLIOaMcrCCoVRxk4",
+{auth:{persistSession:false,storageKey:"bjt-public"}}
+);
+const CAT={Government:"সরকারি",Private:"বেসরকারি",Bank:"ব্যাংক",NGO:"এনজিও",Teaching:"শিক্ষক নিয়োগ",Office:"অফিস"};
 const jobList=document.getElementById("jobList");
+let jobs=[],timerId;
 
-function isOpen(job){
- return Date.now() < new Date(job.deadline).getTime();
-}
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const total=j=>Number(j.application_fee||0)+Number(j.service_charge||0);
+const isOpen=j=>Date.now()<new Date(j.application_deadline).getTime();
+const date=d=>d?new Date(d).toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"}):"-";
 
 function renderJobs(list=jobs){
- jobList.innerHTML="";
  const active=list.filter(isOpen);
-
  if(!active.length){
-  jobList.innerHTML="<p>বর্তমানে কোনো সক্রিয় চাকরি পাওয়া যায়নি।</p>";
+  jobList.innerHTML="<p>বর্তমানে কোনো সক্রিয় চাকরি পাওয়া যায়নি।</p>";
   return;
  }
-
- active.forEach(job=>{
-  const card=document.createElement("article");
-  card.className="job";
-
-  card.innerHTML=`
-   <span class="badge">${job.type}</span>
-   <h3>${job.title}</h3>
-   <p>প্রতিষ্ঠান: ${job.org}</p>
-   <p>পদসংখ্যা: ${job.vacancies}</p>
-   <p>যোগ্যতা: ${job.qualification}</p>
-   <p>কর্মস্থল: ${job.location}</p>
-   <p>আবেদন ফি: ${job.fee}</p>
-   <button onclick="showDetails('${job.id}')">বিস্তারিত দেখুন</button>
-  `;
-
-  jobList.appendChild(card);
- });
+ jobList.innerHTML=active.map(j=>`
+  <article class="job">
+   <span class="badge">${esc(CAT[j.category]||j.category)}</span>
+   <h3>${esc(j.title)}</h3>
+   <p>চাকরি: ${esc(j.circular_title||j.title)}</p>
+   <p>প্রতিষ্ঠান: ${esc(j.organization)}</p>
+   <p>পদসংখ্যা: ${esc(j.vacancies)} জন</p>
+   <p>যোগ্যতা: ${esc(j.qualification)}</p>
+   <p>কর্মস্থল: ${esc(j.location||"-")}</p>
+   <p>মোট খরচ: ${total(j)?"৳"+total(j):"বিনামূল্যে"}</p>
+   <button onclick="showDetails('${esc(j.id)}')">বিস্তারিত দেখুন</button>
+  </article>`).join("");
 }
 
 function searchJobs(){
  const q=document.getElementById("searchInput").value.toLowerCase().trim();
-
  renderJobs(jobs.filter(j=>
-  (j.title+" "+j.org+" "+j.type+" "+j.location).toLowerCase().includes(q)
+  [j.title,j.circular_title,j.organization,CAT[j.category],j.location].join(" ").toLowerCase().includes(q)
  ));
 }
 
 function showDetails(id){
- const job=jobs.find(j=>j.id===id);
-
- if(!job || !isOpen(job)){
-  alert("এই চাকরির আবেদনের সময় শেষ হয়েছে।");
-  renderJobs();
-  return;
- }
-
- document.getElementById("jobDetails").style.display="block";
-
+ const j=jobs.find(x=>String(x.id)===id);
+ if(!j) return;
+ const url=j.circular_url;
+ const poster=!url?"":url.toLowerCase().endsWith(".pdf")
+  ?`<div class="poster"><a href="${esc(url)}" target="_blank" rel="noopener">মূল বিজ্ঞপ্তি (PDF) দেখুন</a></div>`
+  :`<div class="poster"><a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="মূল বিজ্ঞপ্তি"></a></div>`;
+ const rows=[
+  ["প্রতিষ্ঠান",j.organization],["পদ",j.title],["ক্যাটাগরি",CAT[j.category]||j.category],
+  ["পদসংখ্যা",j.vacancies],["যোগ্যতা",j.qualification],["কর্মস্থল",j.location||"-"],
+  ["আবেদন ফি","৳"+Number(j.application_fee||0)],["সার্ভিস চার্জ","৳"+Number(j.service_charge||0)],["মোট","৳"+total(j)],
+  ["আবেদন শুরু",date(j.application_start)],["শেষ তারিখ",date(j.application_deadline)]
+ ];
  document.getElementById("jobDetails").innerHTML=`
-  <h2>${job.title}</h2>
-  <p>${job.org} | ${job.type}</p>
-
-  <div class="poster">
-   ${job.poster
-    ? `<img src="${job.poster}" alt="চাকরির সার্কুলার" style="width:100%">`
-    : `<p style="padding:70px 10px;text-align:center">এখানে Admin-এর আপলোড করা মূল চাকরির সার্কুলার ছবি দেখা যাবে।</p>`
-   }
-  </div>
-
+  <h2>${esc(j.circular_title||j.title)}</h2>
+  ${poster}
+  <table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>
   <h3>চাকরির বিস্তারিত</h3>
-
-  <table>
-   <tr><td>Job ID</td><td>${job.id}</td></tr>
-   <tr><td>প্রতিষ্ঠান</td><td>${job.org}</td></tr>
-   <tr><td>পদ</td><td>${job.title}</td></tr>
-   <tr><td>পদসংখ্যা</td><td>${job.vacancies}</td></tr>
-   <tr><td>যোগ্যতা</td><td>${job.qualification}</td></tr>
-   <tr><td>কর্মস্থল</td><td>${job.location}</td></tr>
-   <tr><td>বেতন</td><td>${job.salary}</td></tr>
-   <tr><td>আবেদন ফি</td><td>${job.fee}</td></tr>
-   <tr><td>শেষ তারিখ</td><td>${new Date(job.deadline).toLocaleString("bn-BD")}</td></tr>
-  </table>
-
-  <h3>দায়িত্ব ও কাজ</h3>
-  <p>${job.description}</p>
-
-  <div class="countdown" id="timer">কাউন্টডাউন হিসাব হচ্ছে...</div>
-
-  <button id="applyButton" onclick="openApply('${job.id}')">
-   এখনই আবেদন করুন
-  </button>
- `;
-
+  <p style="white-space:pre-wrap">${esc(j.description||"-")}</p>
+  <div class="countdown" id="timer"></div>
+  <a class="apply" href="/jobs?apply=${encodeURIComponent(j.job_code)}">আবেদন করুন</a>
+  <a class="apply" style="background:#128c4a" target="_blank" rel="noopener"
+   href="https://wa.me/8801332441952?text=${encodeURIComponent("আমি আবেদন করতে চাই: "+j.title+" ("+j.job_code+")")}">হোয়াটসঅ্যাপে আবেদন করুন</a>`;
  document.getElementById("jobModal").style.display="block";
- updateTimer(job);
-}
-
-function updateTimer(job){
- const timer=document.getElementById("timer");
- const btn=document.getElementById("applyButton");
-
- if(!timer)return;
-
- const remaining=new Date(job.deadline).getTime()-Date.now();
-
- if(remaining<=0){
-  timer.textContent="আবেদনের সময় শেষ।";
-  if(btn)btn.disabled=true;
-  renderJobs();
-  return;
- }
-
- const days=Math.floor(remaining/86400000);
- const hours=Math.floor(remaining%86400000/3600000);
- const mins=Math.floor(remaining%3600000/60000);
- const secs=Math.floor(remaining%60000/1000);
-
- timer.textContent=
-  `আবেদনের সময় বাকি: ${days} দিন ${hours} ঘণ্টা ${mins} মিনিট ${secs} সেকেন্ড`;
-
- setTimeout(()=>updateTimer(job),1000);
+ clearInterval(timerId);
+ const tick=()=>{
+  const left=Math.max(0,new Date(j.application_deadline)-Date.now());
+  document.getElementById("timer").textContent=left
+   ?`আবেদনের সময় বাকি: ${Math.floor(left/86400000)} দিন ${Math.floor(left%86400000/3600000)} ঘণ্টা ${Math.floor(left%3600000/60000)} মিনিট ${Math.floor(left%60000/1000)} সেকেন্ড`
+   :"আবেদনের সময় শেষ।";
+ };
+ tick();
+ timerId=setInterval(tick,1000);
 }
 
 function closeModal(){
+ clearInterval(timerId);
  document.getElementById("jobModal").style.display="none";
 }
 
-function openApply(id){
- const job=jobs.find(j=>j.id===id);
-
- if(!job||!isOpen(job)){
-  alert("আবেদনের সময় শেষ।");
+async function loadJobs(){
+ const {data,error}=await db.from("jobs").select("*").eq("published",true).order("created_at",{ascending:false});
+ if(error){
+  jobList.textContent="চাকরি লোড হয়নি: "+error.message;
   return;
  }
-
- document.getElementById("applyJobName").textContent=
-  "পদ: "+job.title+" | Job ID: "+job.id;
-
- document.getElementById("applyModal").style.display="block";
+ jobs=data;
+ renderJobs();
+ showCounts();
 }
 
-function closeApply(){
- document.getElementById("applyModal").style.display="none";
+function showCounts(){
+ const keys=["Government","Private","Bank","NGO","Teaching","Office"];
+ document.querySelectorAll(".category").forEach((box,i)=>{
+  const list=jobs.filter(j=>j.category===keys[i]&&isOpen(j));
+  const line=document.createElement("b");
+  line.style.cssText="display:block;margin-top:8px;color:#087c65";
+  line.textContent=list.length.toLocaleString("bn-BD")+"টি চাকরি আছে";
+  box.append(line);
+  box.style.cursor="pointer";
+  box.onclick=()=>{
+   renderJobs(list);
+   document.getElementById("jobs").scrollIntoView({behavior:"smooth"});
+  };
+ });
 }
 
-function submitDemo(event){
- event.preventDefault();
-
- alert("এটি ডেমো ফর্ম। এখনো আবেদন সার্ভারে জমা দেওয়ার ব্যবস্থা যুক্ত হয়নি।");
+async function loadReviews(){
+ const {data}=await db.from("reviews").select("name,rating,comment").eq("approved",true).order("created_at",{ascending:false});
+ const n=(data||[]).length;
+ document.getElementById("average").textContent=n?"গড় রেটিং: "+(data.reduce((t,r)=>t+r.rating,0)/n).toFixed(1)+" / 5 ★ ("+n+"টি রিভিউ)":"";
+ document.getElementById("reviewList").innerHTML=(data||[]).slice(0,20).map(r=>`<div class="review"><b>${esc(r.name)}</b> <span style="color:#e39b00">${"★".repeat(r.rating)}</span><p>${esc(r.comment)}</p></div>`).join("");
 }
+document.getElementById("reviewForm").onsubmit=async e=>{
+ e.preventDefault();
+ const f=e.target,msg=document.getElementById("reviewMessage");
+ const {error}=await db.rpc("submit_review",Object.fromEntries(new FormData(f)));
+ msg.textContent=error?"জমা হয়নি: "+error.message:"ধন্যবাদ! যাচাইয়ের পর রিভিউটি দেখানো হবে।";
+ if(!error) f.reset();
+};
 
-renderJobs();
+loadJobs();
+loadReviews();
 </script>
 
 </body>
