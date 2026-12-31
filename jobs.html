@@ -22,6 +22,25 @@ input,textarea{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #ccd5e
 button.btn{width:100%;border:0;font-size:16px;cursor:pointer}
 .btn.wa{background:#128c4a}
 .btn{display:block;text-align:center;background:#1266c3;color:white;padding:13px;border-radius:7px;text-decoration:none;margin-top:12px}
+.app section{background:#fff;border:1px solid #ddd;border-radius:18px;padding:18px;margin-bottom:16px}
+.app label{display:block;color:#555;margin-top:8px}
+.app input:not([type=radio]):not([type=file]),.app select{border-radius:30px;padding:14px 20px}
+.app textarea{border-radius:14px}
+.hero{background:#123b70;color:#fff;border-radius:18px;padding:22px;margin-bottom:16px}
+.hero h2{color:#fff}.hero hr{opacity:.3;margin:16px 0}
+.brand{display:flex;gap:12px;align-items:center;font-size:20px}.brand span{background:#fff;border-radius:12px;padding:10px 14px}.brand small{display:block;font-size:12px}
+em{font-style:normal;background:#dbeafe;color:#0b4f94;border-radius:20px;padding:4px 12px}em.g{background:#d8f3e0;color:#0a7a35}
+.box,.edu,.up{background:#f3f4f6;border:0;border-radius:14px;padding:14px;margin:10px 0}
+.edu .up{border:1px solid #ddd}.ic{font-size:30px}.up h3,.up p{margin:4px 0}
+.app input[type=file]{padding:0;border:0;margin:6px 0}
+input::file-selector-button{background:#dbeafe;color:#0b4f94;border:0;border-radius:20px;padding:8px 14px}
+.radios{display:flex;gap:20px;flex-wrap:wrap}.methods label{color:#172033;margin:12px 0}.methods small{display:block;margin-left:28px}
+.app input[type=radio]{width:auto;margin:0 6px 0 0;transform:scale(1.4)}
+.num b{font-size:28px}.two{display:flex;gap:12px;align-items:end}.two>div{flex:1;min-width:0}
+.more{width:100%;background:#fff;border:1px solid #ccc;border-radius:30px;padding:13px;margin-bottom:12px;font-size:16px;color:#333}
+.app section.fee{border-color:#1f9d4d}.total{font-size:40px;font-weight:bold;color:#0a6b2e}
+.submit{display:block;width:100%;background:#123b70;color:#fff;border:0;border-radius:16px;padding:18px;font-size:16px}.submit b{display:block;font-size:24px}
+.safe{text-align:center;color:#555}[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -80,7 +99,7 @@ info.append(el("p","আবেদনের সময় শেষ।"));
 }else{
 const apply=el("button","আবেদন করুন","btn");
 apply.type="button";
-apply.onclick=()=>{apply.hidden=true;info.append(applyForm(p,fee+charge));};
+apply.onclick=()=>openForm(posts,sel.value);
 info.append(apply);
 const a=el("a","হোয়াটসঅ্যাপে আবেদন করুন","btn wa");
 a.href="https://wa.me/8801332441952?text="+encodeURIComponent("আমি আবেদন করতে চাই: "+(j.circular_title||j.title)+" - "+p.title+" ("+p.job_code+")");
@@ -91,86 +110,154 @@ sel.onchange=show;show();
 return c;
 }
 
-// টাকা পাঠানোর বিকাশ/রকেট নম্বর এখানে লিখুন, যেমন "01XXXXXXXXX"
-const PAY_NUMBER="";
+const PAY_NUMBER="01980079762";
 const EDU=["Primary","JSC / সমমান","SSC / সমমান","HSC / সমমান","Diploma","Honours","Degree","Masters","Others"];
-const field=(label,name,type="text",req=true)=>`<label>${label}${req?" *":""}</label><input name="${name}" type="${type}"${req?" required":""}>`;
-const fileField=(label,cls,accept,req)=>`<label>${label}${req?" *":""} (সর্বোচ্চ ৫ MB)</label><input class="${cls}" type="file" accept="${accept}"${req?" required":""}>`;
+const BOARDS=["Dhaka","Rajshahi","Cumilla","Jashore","Chattogram","Barishal","Sylhet","Dinajpur","Mymensingh","Madrasah","Technical","National University","Open University","অন্যান্য"];
+const DIST={
+Dhaka:"Dhaka,Faridpur,Gazipur,Gopalganj,Kishoreganj,Madaripur,Manikganj,Munshiganj,Narayanganj,Narsingdi,Rajbari,Shariatpur,Tangail",
+Chattogram:"Bandarban,Brahmanbaria,Chandpur,Chattogram,Cumilla,Cox's Bazar,Feni,Khagrachhari,Lakshmipur,Noakhali,Rangamati",
+Rajshahi:"Bogura,Chapainawabganj,Joypurhat,Naogaon,Natore,Pabna,Rajshahi,Sirajganj",
+Khulna:"Bagerhat,Chuadanga,Jashore,Jhenaidah,Khulna,Kushtia,Magura,Meherpur,Narail,Satkhira",
+Barishal:"Barguna,Barishal,Bhola,Jhalokati,Patuakhali,Pirojpur",
+Sylhet:"Habiganj,Moulvibazar,Sunamganj,Sylhet",
+Rangpur:"Dinajpur,Gaibandha,Kurigram,Lalmonirhat,Nilphamari,Panchagarh,Rangpur,Thakurgaon",
+Mymensingh:"Jamalpur,Mymensingh,Netrokona,Sherpur"};
+const opts=a=>a.map(x=>`<option>${x}</option>`).join("");
+const inp=(label,name,ph,type="text",req=true)=>`<label>${label}</label><input name="${name}" type="${type}" placeholder="${ph}"${req?" required":""}>`;
+const up=(icon,title,note,cls,accept,req)=>`<div class="up"><div class="ic">${icon}</div><h3>${title}</h3><p>${note}</p><input type="file" class="${cls}" accept="${accept}"${req?" required":""}></div>`;
+const IMG="image/jpeg,image/png",DOC=IMG+",application/pdf";
 
-function applyForm(job,total){
+async function square(file){
+const img=await createImageBitmap(file),m=Math.min(img.width,img.height);
+const c=document.createElement("canvas");c.width=c.height=300;
+c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,300,300);
+const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",0.9));
+return new File([blob],"photo.jpg",{type:"image/jpeg"});
+}
+
+function openForm(posts,index){
+const list=document.getElementById("list");
+const old=[...list.children];
+const wrap=el("div",null,"app");
+const back=el("button","← ফিরে যান","more");
+back.onclick=()=>list.replaceChildren(...old);
 const f=el("form");
-f.innerHTML=
-field("আবেদনকারীর নাম","applicant_name")+
-field("পিতার নাম","father_name")+
-field("মাতার নাম","mother_name")+
-field("জন্ম তারিখ","date_of_birth","date")+
-`<label>লিঙ্গ *</label><select name="gender" required><option value="">বাছাই করুন</option><option>পুরুষ</option><option>নারী</option><option>অন্যান্য</option></select>`+
-field("মোবাইল নম্বর","phone","tel")+
-field("ইমেইল","email","email",false)+
-`<label>ঠিকানা *</label><textarea name="address" required></textarea>
-<h3>শিক্ষাগত যোগ্যতা</h3><div class="edus"></div>
-<button type="button" class="btn add">+ আরেকটি যোগ্যতা যোগ করুন</button>`+
-fileField("আপনার ছবি","photo","image/jpeg,image/png",true)+
-fileField("CV","cv","application/pdf,image/jpeg,image/png",false)+
-(total>0?`<h3>পেমেন্ট: ${total} টাকা</h3><p>${PAY_NUMBER?"এই নম্বরে টাকা পাঠান: "+PAY_NUMBER:"টাকা পাঠানোর নম্বর জানতে WhatsApp করুন।"}</p>
-<label>পেমেন্ট মাধ্যম *</label><select name="method" required><option>বিকাশ</option><option>রকেট</option></select>`+
-field("যে নম্বর থেকে পাঠিয়েছেন","sender_number","tel")+
-field("Transaction ID","transaction_id"):"")+
-`<button class="btn send">আবেদন জমা দিন</button><p class="msg" aria-live="polite"></p>`;
+f.innerHTML=`<div class="hero"><div class="brand"><span>💼</span><div><b>BD JOBS TODAY</b><small>JOB APPLICATION PORTAL</small></div></div><hr><h2>চাকরির আবেদন ফর্ম</h2><p>সঠিক তথ্য দিয়ে আবেদন সম্পন্ন করুন।</p></div>
+<section><em class="g">01 · চাকরি নির্বাচন</em><h3>আপনি কোন পদে আবেদন করতে চান সেটি সিলেক্ট করুন</h3><select class="post" aria-label="পদ"></select><div class="box">নির্বাচিত পদ<br><b class="chosen"></b></div></section>
+<section><em>02 · ব্যক্তিগত তথ্য</em><h3>প্রার্থীর ব্যক্তিগত বিবরণ</h3>
+${inp("প্রার্থীর নাম (বাংলা)","name_bn","আপনার নাম বাংলায় লিখুন")}
+${inp("Applicant Name (English)","applicant_name","Your full name")}
+${inp("পিতার নাম (বাংলা)","father_bn","পিতার নাম")}
+${inp("Father's Name (English)","father_name","Father's name")}
+${inp("মাতার নাম (বাংলা)","mother_bn","মাতার নাম")}
+${inp("Mother's Name (English)","mother_name","Mother's name")}
+${inp("জন্ম তারিখ","date_of_birth","","date")}
+<label>লিঙ্গ নির্বাচন করুন</label><div class="radios">${["পুরুষ","নারী","অন্যান্য"].map(g=>`<label><input type="radio" name="gender" value="${g}" required> ${g}</label>`).join("")}</div>
+<label>বৈবাহিক অবস্থা নির্বাচন করুন</label><select name="marital" required><option value="">নির্বাচন করুন</option><option>অবিবাহিত (Unmarried)</option><option>বিবাহিত (Married)</option><option>অন্যান্য (Other)</option></select>
+<div class="spouse" hidden>${inp("স্বামী / স্ত্রীর নাম","spouse","স্বামী বা স্ত্রীর সম্পূর্ণ নাম","text",false)}</div>
+${inp("মোবাইল নম্বর","phone","01XXXXXXXXX","tel")}
+${inp("বিকল্প মোবাইল নম্বর","alt_phone","01XXXXXXXXX","tel",false)}
+${inp("ইমেইল ঠিকানা","email","example@gmail.com","email",false)}</section>
+<section><h3>03 · ঠিকানা</h3>
+<label>বিভাগ নির্বাচন করুন</label><select name="division" required>${opts(Object.keys(DIST))}</select>
+<label>জেলা নির্বাচন করুন</label><select name="district" required></select>
+${inp("উপজেলা / থানা","upazila","উপজেলার নাম")}
+${inp("গ্রাম / মহল্লা / রোড","village","সম্পূর্ণ ঠিকানা")}
+<label>স্থায়ী ঠিকানা (বর্তমান ঠিকানা থেকে আলাদা হলে)</label><textarea name="permanent" rows="3" placeholder="স্থায়ী ঠিকানা লিখুন"></textarea></section>
+<section><em>04 · শিক্ষাগত যোগ্যতা</em><h3>আপনার শিক্ষাগত তথ্য</h3><div class="edus"></div><button type="button" class="more add">⊕ আরও শিক্ষাগত যোগ্যতা যোগ করুন</button></section>
+<section><h3>05 · ছবি ও স্বাক্ষর</h3>${up("👤","আবেদনকারীর ছবি","300 × 300 Pixel","photo",IMG,true)}${up("✍️","আবেদনকারীর স্বাক্ষর","স্বাক্ষরের ছবি","sign",IMG,true)}</section>
+<section class="pay"><h3>06 · পেমেন্ট তথ্য</h3><label>পেমেন্ট মাধ্যম নির্বাচন করুন</label><div class="methods">${[["bKash","#d12026"],["Nagad","#d9650f"],["Rocket","#8a2a8f"],["Bank Transfer","#172033"]].map(([m,c],n)=>`<label><input type="radio" name="method" value="${m}"${n?"":" checked"}> <b style="color:${c}">${m}</b>${n<3?"<small>- Send Money</small>":""}</label>`).join("")}</div>
+<div class="box num"></div>
+${inp("Sender Number / Account","sender_number","যে নম্বর বা অ্যাকাউন্ট থেকে টাকা পাঠিয়েছেন")}
+${inp("Transaction ID","transaction_id","Transaction ID লিখুন")}
+${up("🖼️","পেমেন্টের স্ক্রিনশট আপলোড","টাকা পাঠানোর প্রমাণ দিন।","shot",IMG,true)}</section>
+<section class="fee"><em class="g">07 · একদম শেষে</em><h3>আবেদন ফি</h3><p>আপনার নির্বাচিত পদের আবেদন ফি</p><div class="total"></div><p class="split"></p></section>
+<button class="submit">➤<b>আবেদন জমা দিন</b><small>সব তথ্য যাচাই করে আবেদন সম্পন্ন করুন।</small></button><p class="msg" aria-live="polite"></p><p class="safe">🛡️ নিরাপদ আবেদন ও তথ্য যাচাই ব্যবস্থা</p>`;
 
-const edus=f.querySelector(".edus");
+const q=c=>f.querySelector(c);
+const sel=q(".post");
+posts.forEach((p,i)=>sel.add(new Option(p.title,i)));
+sel.value=index;
+function pick(){
+const p=posts[sel.value],fee=Number(p.application_fee||0),charge=Number(p.service_charge||0),total=fee+charge;
+q(".chosen").textContent=p.title;
+q(".total").textContent="৳"+total;
+q(".split").textContent="আবেদন ফি ৳"+fee+" + সার্ভিস চার্জ ৳"+charge;
+q(".pay").hidden=!total;
+q(".pay").querySelectorAll("input").forEach(x=>x.disabled=!total);
+}
+sel.onchange=pick;pick();
+
+const number=()=>{q(".num").innerHTML=f.querySelector('[name="method"]:checked').value==="Bank Transfer"
+?"ব্যাংক অ্যাকাউন্ট নম্বর<br><b style=\"font-size:22px;overflow-wrap:anywhere\">0662122000000015</b><br>Bank Transfer"
+:`পেমেন্ট অ্যাকাউন্ট নম্বর<br><b>${PAY_NUMBER}</b><br>Send Money`;};
+f.querySelectorAll('[name="method"]').forEach(r=>r.onchange=number);number();
+
+const division=q('[name="division"]');
+const fill=()=>q('[name="district"]').innerHTML=opts(DIST[division.value].split(","));
+division.onchange=fill;fill();
+q('[name="marital"]').onchange=e=>q(".spouse").hidden=!e.target.value.startsWith("বিবাহিত");
+
+const edus=q(".edus");
 function addEdu(){
 const d=el("div",null,"edu");
-d.innerHTML=`<label>পরীক্ষার নাম *</label><select class="exam_name" required><option value="">বাছাই করুন</option>${EDU.map(x=>`<option>${x}</option>`).join("")}</select>
-<label>প্রতিষ্ঠান</label><input class="institution">
-<label>বোর্ড / বিশ্ববিদ্যালয়</label><input class="board">
-<label>পাসের সাল</label><input class="passing_year" type="number" min="1970" max="2027">
-<label>ফলাফল</label><input class="result">`+
-fileField("সার্টিফিকেট / মার্কশিট","cert","application/pdf,image/jpeg,image/png",false);
+d.innerHTML=`<h3>শিক্ষাগত যোগ্যতা ${(edus.children.length+1).toLocaleString("bn-BD")}</h3>
+<label>পরীক্ষার নাম</label><select class="exam_name" required><option value="">পরীক্ষা নির্বাচন করুন</option>${opts(EDU)}</select>
+<label>প্রতিষ্ঠানের নাম</label><input class="institution" placeholder="প্রতিষ্ঠানের নাম">
+<label>বোর্ড / বিশ্ববিদ্যালয়</label><select class="board"><option value="">বোর্ড নির্বাচন করুন</option>${opts(BOARDS)}</select>
+<div class="two"><div><label>ফলাফল (GPA / CGPA)</label><input class="result" placeholder="যেমন 4.50"></div><div><label>পাসের বছর</label><input class="passing_year" type="number" min="1970" max="2027" placeholder="যেমন 2025"></div></div>
+${up("📄","সনদ / মার্কশিট আপলোড","প্রতিটি সনদের জন্য আলাদা ফাইল · সর্বোচ্চ ১০ MB","cert",DOC,false)}`;
 edus.append(d);
 }
-f.querySelector(".add").onclick=addEdu;
-addEdu();
+q(".add").onclick=addEdu;addEdu();
 
 f.onsubmit=async e=>{
 e.preventDefault();
-const msg=f.querySelector(".msg"),send=f.querySelector(".send");
-for(const input of f.querySelectorAll('input[type="file"]')){
-if(input.files[0]&&input.files[0].size>5*1024*1024){msg.textContent="প্রতিটি ফাইল ৫ MB-এর কম হতে হবে।";return;}
+const msg=q(".msg"),send=q(".submit");
+for(const x of f.querySelectorAll('input[type="file"]')){
+if(x.files[0]&&x.files[0].size>10*1024*1024){msg.textContent="প্রতিটি ফাইল ১০ MB-এর কম হতে হবে।";return;}
 }
 send.disabled=true;
 msg.textContent="জমা হচ্ছে, অপেক্ষা করুন...";
 try{
 const folder="applications/"+crypto.randomUUID();
-const upload=async(input,name)=>{
-const file=input.files[0];
+const upload=async(file,name)=>{
 if(!file) return null;
 const path=folder+"/"+name+"."+file.name.split(".").pop().toLowerCase();
 const {error}=await db.storage.from("applicant-documents").upload(path,file);
 if(error) throw error;
 return path;
 };
-const data=Object.fromEntries(new FormData(f));
-data.job_id=job.id;
-data.photo_url=await upload(f.querySelector(".photo"),"photo");
-data.cv_url=await upload(f.querySelector(".cv"),"cv");
+const data=Object.fromEntries([...new FormData(f)].filter(([,v])=>typeof v==="string"));
+data.details={};
+["name_bn","father_bn","mother_bn","marital","spouse","alt_phone","division","district","upazila","village","permanent"].forEach(k=>{data.details[k]=data[k]||"";delete data[k];});
+const d=data.details;
+data.address=[d.village,d.upazila,d.district,d.division].join(", ");
+data.job_id=posts[sel.value].id;
+data.photo_url=await upload(await square(q(".photo").files[0]),"photo");
+data.signature_url=await upload(q(".sign").files[0],"signature");
+data.screenshot_url=q(".pay").hidden?null:await upload(q(".shot").files[0],"payment");
 data.education=[];
 let n=0;
-for(const d of edus.children){
+for(const box of edus.children){
 const row={};
-["exam_name","institution","board","passing_year","result"].forEach(k=>row[k]=d.querySelector("."+k).value.trim());
-row.certificate_url=await upload(d.querySelector(".cert"),"certificate-"+(++n));
+["exam_name","institution","board","passing_year","result"].forEach(k=>row[k]=box.querySelector("."+k).value.trim());
+row.certificate_url=await upload(box.querySelector(".cert").files[0],"certificate-"+(++n));
 data.education.push(row);
 }
 const {data:code,error}=await db.rpc("submit_application",{payload:data});
 if(error) throw error;
-f.replaceChildren(el("h3","আবেদন জমা হয়েছে"),el("p","আপনার আবেদন নম্বর: "+code+" (লিখে রাখুন)"));
+const done=el("section");
+done.append(el("h3","আবেদন জমা হয়েছে"),el("p","আপনার আবেদন নম্বর: "+code+" (লিখে রাখুন)"));
+f.replaceChildren(done);
 }catch(err){
 msg.textContent="জমা হয়নি: "+err.message;
 send.disabled=false;
 }
 };
-return f;
+wrap.append(back,f);
+list.replaceChildren(wrap);
+scrollTo(0,0);
 }
 
 async function load(){
