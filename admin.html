@@ -25,6 +25,15 @@ th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}
 .hidden{display:none}
 #message,#jobMessage{white-space:pre-wrap;margin:10px 0}
 @media(max-width:650px){.grid{grid-template-columns:1fr}}
+#sheet{position:fixed;inset:0;background:#fff;overflow:auto;padding:20px;z-index:20}
+#sheet .page{max-width:750px;margin:auto}
+#sheet table{min-width:0;margin-bottom:12px}
+#sheet th,#sheet td{border:1px solid #999;padding:6px;font-size:14px}
+#sheet .shot{float:right;clear:right;text-align:center}
+#sheet img.photo{width:130px;height:130px;object-fit:cover;border:1px solid #999}
+#sheet img.sign{max-width:200px;max-height:80px}
+#sheet img.doc{max-width:100%;margin:8px 0}
+@media print{body.printing>*:not(#sheet){display:none}#sheet{position:static;padding:0}#sheet button{display:none}}
 </style>
 </head>
 <body>
@@ -85,6 +94,17 @@ th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}
 <button id="publishButton" onclick="addJob()">চাকরি প্রকাশ করুন</button>
 <button type="button" id="cancelEdit" class="gray hidden" onclick="resetForm()">এডিট বাতিল</button>
 <div id="jobMessage"></div>
+</div>
+
+<div class="card">
+<h2>আবেদনকারীর তালিকা</h2>
+<button class="gray" onclick="loadApps()">Refresh</button>
+<button onclick="downloadExcel()">Excel ডাউনলোড</button>
+<div id="appMessage"></div>
+<div class="table-wrap"><table>
+<thead><tr><th>আবেদন নং</th><th>নাম</th><th>মোবাইল</th><th>পদ</th><th>টাকা / TrxID</th><th>অবস্থা</th><th>Action</th></tr></thead>
+<tbody id="appList"></tbody>
+</table></div>
 </div>
 
 <div class="card">
@@ -202,6 +222,7 @@ $("loginBox").classList.add("hidden");
 $("dashboard").classList.remove("hidden");
 showMessage("message","");
 await loadJobs();
+await loadApps();
 
 }catch(error){
 showMessage("message","Admin verification problem: "+error.message);
@@ -519,6 +540,133 @@ await loadJobs();
 }catch(error){
 alert("সমস্যা: "+error.message);
 }
+}
+
+let APPS=[];
+
+async function loadApps(){
+const list=$("appList");
+showMessage("appMessage","Loading...");
+try{
+const res=await Promise.all(["applications","education_records","payment_records","jobs"]
+.map(t=>db.from(t).select("*").order("created_at",{ascending:false})));
+res.forEach(r=>{if(r.error) throw r.error;});
+const [apps,edu,pay,jobs]=res.map(r=>r.data);
+APPS=apps.map(a=>({...a,
+job:jobs.find(j=>j.id===a.job_id)||{},
+edu:edu.filter(e=>e.application_id===a.id),
+pay:pay.find(x=>x.application_id===a.id)||{}}));
+list.innerHTML="";
+APPS.forEach(a=>{
+const tr=document.createElement("tr");
+[a.application_code,a.applicant_name,a.phone,a.job.title,
+a.pay.amount!=null?a.pay.amount+" / "+(a.pay.transaction_id||"-")+" ("+a.pay.status+")":"-",
+a.status].forEach(v=>{const td=document.createElement("td");td.textContent=v??"";tr.appendChild(td);});
+const td=document.createElement("td");
+const add=(text,cls,fn)=>{const b=document.createElement("button");b.textContent=text;b.className=cls;b.onclick=fn;td.appendChild(b);};
+add("ফরম শিট","",()=>openSheet(a));
+if(a.pay.id) add("পেমেন্ট ঠিক আছে","gray",()=>setStatus("payment_records",a.pay.id,"Verified"));
+add("Approve","gray",()=>setStatus("applications",a.id,"Approved"));
+add("Reject","danger",()=>setStatus("applications",a.id,"Rejected"));
+tr.appendChild(td);
+list.appendChild(tr);
+});
+showMessage("appMessage","মোট আবেদন: "+APPS.length);
+}catch(error){
+showMessage("appMessage","সমস্যা: "+error.message);
+}
+}
+
+async function setStatus(table,id,status){
+const {error}=await db.from(table).update({status}).eq("id",id);
+if(error){alert("সমস্যা: "+error.message);return;}
+await loadApps();
+}
+
+function rows(a){
+const d=a.details||{};
+return [
+["আবেদন নং",a.application_code],["আবেদনের তারিখ",new Date(a.created_at).toLocaleDateString("en-GB")],
+["চাকরি",a.job.circular_title],["প্রতিষ্ঠান",a.job.organization],["পদ",a.job.title],
+["প্রার্থীর নাম (বাংলা)",d.name_bn],["Applicant Name",a.applicant_name],
+["পিতার নাম (বাংলা)",d.father_bn],["Father's Name",a.father_name],
+["মাতার নাম (বাংলা)",d.mother_bn],["Mother's Name",a.mother_name],
+["জন্ম তারিখ",a.date_of_birth],["লিঙ্গ",a.gender],["বৈবাহিক অবস্থা",d.marital],["স্বামী / স্ত্রী",d.spouse],
+["মোবাইল",a.phone],["বিকল্প মোবাইল",d.alt_phone],["ইমেইল",a.email],
+["বিভাগ",d.division],["জেলা",d.district],["উপজেলা",d.upazila],["গ্রাম / রোড",d.village],["স্থায়ী ঠিকানা",d.permanent],
+["পেমেন্ট মাধ্যম",a.pay.method],["Sender",a.pay.sender_number],["Transaction ID",a.pay.transaction_id],
+["টাকা",a.pay.amount],["পেমেন্ট অবস্থা",a.pay.status],["আবেদনের অবস্থা",a.status]
+];
+}
+const eduText=e=>[e.exam_name,e.institution,e.board,e.passing_year,e.result].map(x=>x||"-").join(" | ");
+
+function downloadExcel(){
+if(!APPS.length){showMessage("appMessage","কোনো আবেদন নেই।");return;}
+const cell=v=>{
+let t=String(v??"");
+if(/^\d{6,}$/.test(t)) t="\t"+t;
+else if(/^[=+\-@]/.test(t)) t="'"+t;
+return '"'+t.replace(/"/g,'""')+'"';
+};
+const lines=[rows(APPS[0]).map(r=>r[0]).concat("শিক্ষাগত যোগ্যতা")]
+.concat(APPS.map(a=>rows(a).map(r=>r[1]).concat(a.edu.map(eduText).join(" ; "))))
+.map(r=>r.map(cell).join(","));
+const link=document.createElement("a");
+link.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"}));
+link.download="applications.csv";
+link.click();
+}
+
+async function openSheet(a){
+const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
+const sheet=make("div");sheet.id="sheet";
+const page=make("div",null,"page");
+const close=()=>{sheet.remove();document.body.classList.remove("printing");};
+const print=make("button","প্রিন্ট / PDF");print.onclick=()=>window.print();
+const back=make("button","বন্ধ করুন","gray");back.onclick=close;
+const photo=make("div",null,"shot");
+page.append(print,back,photo,make("h2","BD JOBS TODAY - আবেদন ফরম"));
+const table=(head,data)=>{
+const t=make("table");
+if(head){const tr=make("tr");head.forEach(h=>tr.append(make("th",h)));t.append(tr);}
+data.forEach(r=>{const tr=make("tr");r.forEach(v=>tr.append(make("td",v||"-")));t.append(tr);});
+return t;
+};
+page.append(table(null,rows(a)),make("h3","শিক্ষাগত যোগ্যতা"),
+table(["পরীক্ষা","প্রতিষ্ঠান","বোর্ড","সাল","ফলাফল"],a.edu.map(e=>[e.exam_name,e.institution,e.board,e.passing_year,e.result])),
+make("h3","স্বাক্ষর"));
+const sign=make("div"),docs=make("div");
+page.append(sign,make("h3","ডকুমেন্ট"),docs);
+sheet.append(page);
+document.body.append(sheet);
+document.body.classList.add("printing");
+
+const downloadButton=(path,box,label)=>{
+const b=make("button",label+" ডাউনলোড","gray");
+b.onclick=async()=>{
+const name=a.application_code+"-"+path.split("/").pop();
+const {data,error}=await db.storage.from("applicant-documents").createSignedUrl(path,60,{download:name});
+if(error){alert("সমস্যা: "+error.message);return;}
+const link=make("a");link.href=data.signedUrl;link.download=name;document.body.append(link);link.click();link.remove();
+};
+box.append(make("br"),b);
+};
+const show=async(path,box,cls,label)=>{
+if(!path) return;
+const {data,error}=await db.storage.from("applicant-documents").createSignedUrl(path,3600);
+if(error){box.append(make("p",label+": "+error.message));return;}
+if(path.endsWith(".pdf")){
+const link=make("a",label+" (PDF) খুলুন");link.href=data.signedUrl;link.target="_blank";
+box.append(make("p"),link);
+}else{
+const img=make("img",null,cls);img.src=data.signedUrl;img.alt=label;box.append(img);
+}
+downloadButton(path,box,label);
+};
+await show(a.photo_url,photo,"photo","ছবি");
+await show(a.signature_url,sign,"sign","স্বাক্ষর");
+for(const e of a.edu) await show(e.certificate_url,docs,"doc",e.exam_name+" সার্টিফিকেট");
+await show(a.pay.screenshot_url,docs,"doc","পেমেন্ট স্ক্রিনশট");
 }
 
 db.auth.onAuthStateChange((event,session)=>{
