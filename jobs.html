@@ -175,12 +175,12 @@ ${inp("গ্রাম / মহল্লা / রোড","village","সম্প
 <label>স্থায়ী ঠিকানা (বর্তমান ঠিকানা থেকে আলাদা হলে)</label><textarea name="permanent" rows="3" placeholder="স্থায়ী ঠিকানা লিখুন"></textarea></section>
 <section><em>04 · শিক্ষাগত যোগ্যতা</em><h3>আপনার শিক্ষাগত তথ্য</h3><div class="edus"></div><button type="button" class="more add">⊕ আরও শিক্ষাগত যোগ্যতা যোগ করুন</button></section>
 <section><h3>05 · ছবি ও স্বাক্ষর</h3>${up("👤","আবেদনকারীর ছবি","300 × 300 Pixel","photo",IMG,true)}${up("✍️","আবেদনকারীর স্বাক্ষর","স্বাক্ষরের ছবি","sign",IMG,true)}</section>
-<section class="pay"><h3>06 · পেমেন্ট তথ্য</h3><label>পেমেন্ট মাধ্যম নির্বাচন করুন</label><div class="methods">${[["bKash","#d12026"],["Nagad","#d9650f"],["Rocket","#8a2a8f"],["Bank Transfer","#172033"]].map(([m,c],n)=>`<label><input type="radio" name="method" value="${m}"${n?"":" checked"}> <b style="color:${c}">${m}</b>${n<3?"<small>- Send Money</small>":""}</label>`).join("")}</div>
+<section class="fee"><em class="g">06 · টাকার হিসাব</em><h3>আবেদন ফি</h3><p>আপনার নির্বাচিত পদের আবেদন ফি</p><div class="total"></div><p class="split"></p></section>
+<section class="pay"><h3>07 · পেমেন্ট তথ্য</h3><label>পেমেন্ট মাধ্যম নির্বাচন করুন</label><div class="methods">${[["bKash","#d12026"],["Nagad","#d9650f"],["Rocket","#8a2a8f"],["Bank Transfer","#172033"]].map(([m,c],n)=>`<label><input type="radio" name="method" value="${m}"${n?"":" checked"}> <b style="color:${c}">${m}</b>${n<3?"<small>- Send Money</small>":""}</label>`).join("")}</div>
 <div class="box num"></div>
 ${inp("Sender Number / Account","sender_number","যে নম্বর বা অ্যাকাউন্ট থেকে টাকা পাঠিয়েছেন")}
 ${inp("Transaction ID","transaction_id","Transaction ID লিখুন")}
 ${up("🖼️","পেমেন্টের স্ক্রিনশট আপলোড","টাকা পাঠানোর প্রমাণ দিন।","shot",IMG,true)}</section>
-<section class="fee"><em class="g">07 · একদম শেষে</em><h3>আবেদন ফি</h3><p>আপনার নির্বাচিত পদের আবেদন ফি</p><div class="total"></div><p class="split"></p></section>
 <button class="submit">➤<b>আবেদন জমা দিন</b><small>সব তথ্য যাচাই করে আবেদন সম্পন্ন করুন।</small></button><p class="msg" aria-live="polite"></p><p class="safe">🛡️ নিরাপদ আবেদন ও তথ্য যাচাই ব্যবস্থা</p>`;
 
 const q=c=>f.querySelector(c);
