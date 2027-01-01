@@ -108,16 +108,15 @@ footer a{color:#ffcf76;text-decoration:none}
 
  <section class="info" id="reviews">
   <h2 class="section-title">আবেদনকারীদের রিভিউ</h2>
-  <p id="average"></p>
-  <div id="reviewList"></div>
-  <form id="reviewForm">
-   <input name="p_code" placeholder="আপনার আবেদন নম্বর (APP-...)" required>
+    <form id="reviewForm">
    <input name="p_name" placeholder="আপনার নাম" maxlength="60" required>
    <div class="stars" role="radiogroup" aria-label="রেটিং"><input type="radio" name="p_rating" id="s5" value="5" required><label for="s5" title="5 তারকা">★</label><input type="radio" name="p_rating" id="s4" value="4" required><label for="s4" title="4 তারকা">★</label><input type="radio" name="p_rating" id="s3" value="3" required><label for="s3" title="3 তারকা">★</label><input type="radio" name="p_rating" id="s2" value="2" required><label for="s2" title="2 তারকা">★</label><input type="radio" name="p_rating" id="s1" value="1" required><label for="s1" title="1 তারকা">★</label></div>
    <textarea name="p_comment" rows="3" placeholder="আপনার মতামত" maxlength="500" required></textarea>
    <button>রিভিউ দিন</button>
    <p id="reviewMessage"></p>
   </form>
+  <p id="average"></p>
+  <div id="reviewList"></div>
  </section>
 
  <section class="info" id="about">
@@ -284,19 +283,20 @@ async function loadReviews(){
  const {data}=await db.from("reviews").select("name,rating,comment").eq("approved",true).order("created_at",{ascending:false});
  const n=(data||[]).length;
  document.getElementById("average").textContent=n?"গড় রেটিং: "+(data.reduce((t,r)=>t+r.rating,0)/n).toFixed(1)+" / 5 ★ ("+n+"টি রিভিউ)":"";
- document.getElementById("reviewList").innerHTML=(data||[]).slice(0,20).map(r=>`<div class="review"><b>${esc(r.name)}</b> <span style="color:#e39b00">${"★".repeat(r.rating)}</span><p>${esc(r.comment)}</p></div>`).join("");
+ document.getElementById("reviewList").innerHTML=(data||[]).map(r=>`<div class="review"><b>${esc(r.name)}</b> <span style="color:#e39b00">${"★".repeat(r.rating)}</span><p>${esc(r.comment)}</p></div>`).join("");
 }
 document.getElementById("reviewForm").onsubmit=async e=>{
  e.preventDefault();
  const f=e.target,msg=document.getElementById("reviewMessage");
  const {error}=await db.rpc("submit_review",Object.fromEntries(new FormData(f)));
- msg.textContent=error?"জমা হয়নি: "+error.message:"ধন্যবাদ! যাচাইয়ের পর রিভিউটি দেখানো হবে।";
- if(!error) f.reset();
+ msg.textContent=error?"জমা হয়নি: "+error.message:"ধন্যবাদ! আপনার রিভিউ নিচে দেখানো হচ্ছে।";
+ if(!error){f.reset();loadReviews();}
 };
 
 loadJobs();
 loadReviews();
 </script>
 
+<script src="/lang.js"></script>
 </body>
 </html>
