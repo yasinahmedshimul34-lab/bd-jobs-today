@@ -81,7 +81,7 @@ th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}
 <label>আবেদনের শেষ তারিখ *</label>
 <input id="deadline" type="datetime-local">
 
-<label>মূল বিজ্ঞপ্তির ছবি অথবা PDF (বড় ছবি নিজে থেকে ছোট হবে; PDF সর্বোচ্চ ৫০ MB)</label>
+<label>মূল বিজ্ঞপ্তির ছবি অথবা PDF (বড় ছবি নিজে থেকে ছোট হবে; PDF সর্বোচ্চ ১০ MB)</label>
 <input id="circular" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
 
 <label>চাকরির বিস্তারিত</label>
@@ -108,8 +108,15 @@ th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}
 </div>
 
 <div class="card">
+<h2>রিভিউ</h2>
+<button class="gray" onclick="loadReviews()">Refresh</button>
+<div id="reviewList"></div>
+</div>
+
+<div class="card">
 <h2>চাকরির তালিকা</h2>
 <button class="gray" onclick="loadJobs()">Refresh</button>
+<button class="danger" onclick="deleteExpired()">মেয়াদ শেষ সব চাকরি ডিলিট</button>
 <div class="table-wrap">
 <table>
 <thead>
@@ -223,6 +230,7 @@ $("dashboard").classList.remove("hidden");
 showMessage("message","");
 await loadJobs();
 await loadApps();
+await loadReviews();
 
 }catch(error){
 showMessage("message","Admin verification problem: "+error.message);
@@ -288,8 +296,8 @@ if(!editing && new Date(deadline).getTime()<=Date.now()){
 showMessage("jobMessage","শেষ তারিখ ভবিষ্যতের হতে হবে।");
 return;
 }
-if(file && file.type==="application/pdf" && file.size>50*1024*1024){
-showMessage("jobMessage","PDF ফাইলটি ৫০ MB-এর কম হতে হবে।");
+if(file && file.type==="application/pdf" && file.size>10*1024*1024){
+showMessage("jobMessage","PDF ফাইলটি ১০ MB-এর কম হতে হবে।");
 return;
 }
 
@@ -527,19 +535,63 @@ alert("সমস্যা: "+error.message);
 
 async function deleteJob(id){
 if(!confirm("এই চাকরির বিজ্ঞপ্তি মুছে ফেলবেন?")) return;
-
-try{
-const {error}=await db.from("jobs")
-.delete()
-.eq("id",id);
-
-if(error) throw error;
-
-await loadJobs();
-
-}catch(error){
-alert("সমস্যা: "+error.message);
+const {data,error}=await db.from("jobs").delete().eq("id",id).select("id");
+if(error){
+alert(error.code==="23503"?"এই চাকরিতে আবেদন জমা আছে। আগে আবেদনকারীর তালিকা থেকে সেগুলো Delete করুন, অথবা চাকরিটি Unpublish করুন।":"সমস্যা: "+error.message);
+return;
 }
+if(!data.length){alert("Delete হয়নি: অনুমতি নেই।");return;}
+await loadJobs();
+}
+
+async function deleteApp(a){
+if(!confirm(a.applicant_name+" - এর আবেদন স্থায়ীভাবে মুছে ফেলবেন?")) return;
+await removeApp(a);
+await loadApps();
+await loadReviews();
+}
+
+async function removeApp(a){
+for(const table of ["education_records","payment_records"]){
+const {error}=await db.from(table).delete().eq("application_id",a.id);
+if(error){alert("সমস্যা: "+error.message);return false;}
+}
+const {data,error}=await db.from("applications").delete().eq("id",a.id).select("id");
+if(error){alert("সমস্যা: "+error.message);return false;}
+if(!data.length){alert("Delete হয়নি: অনুমতি নেই।");return false;}
+const files=[a.photo_url,a.signature_url,a.cv_url,a.pay.screenshot_url]
+.concat(a.edu.map(e=>e.certificate_url)).filter(Boolean);
+if(files.length) await db.storage.from("applicant-documents").remove(files);
+return true;
+}
+
+async function deleteExpired(){
+const {data:old,error}=await db.from("jobs").select("id").lt("application_deadline",new Date().toISOString());
+if(error){alert("সমস্যা: "+error.message);return;}
+if(!old.length){alert("মেয়াদ শেষ কোনো চাকরি নেই।");return;}
+if(!confirm(old.length+"টি মেয়াদ শেষ চাকরি মুছে ফেলবেন?")) return;
+await loadApps();
+const ids=old.map(j=>j.id);
+const apps=APPS.filter(a=>ids.includes(a.job_id));
+const withApps=apps.length>0&&confirm("এই চাকরিগুলোতে "+apps.length+"টি আবেদন আছে। আবেদন ও ডকুমেন্টসহ স্থায়ীভাবে মুছবেন? Cancel চাপলে আবেদনগুলো থাকবে।");
+if(withApps){
+for(const a of apps){
+if(!await removeApp(a)) break;
+}
+}
+let deleted=0,kept=0;
+for(const id of ids){
+const left=await db.from("applications").select("id").eq("job_id",id).limit(1);
+if(!left.error&&!left.data.length){
+const res=await db.from("jobs").delete().eq("id",id).select("id");
+if(!res.error&&res.data.length){deleted++;continue;}
+}
+kept++;
+await db.from("jobs").update({published:false}).eq("id",id);
+}
+await loadJobs();
+await loadApps();
+alert(deleted+"টি চাকরি মুছে ফেলা হয়েছে।"+(kept?" "+kept+"টি মোছা যায়নি, সেগুলো Unpublish করা হয়েছে।":""));
 }
 
 let APPS=[];
@@ -568,10 +620,15 @@ add("ফরম শিট","",()=>openSheet(a));
 if(a.pay.id) add("পেমেন্ট ঠিক আছে","gray",()=>setStatus("payment_records",a.pay.id,"Verified"));
 add("Approve","gray",()=>setStatus("applications",a.id,"Approved"));
 add("Reject","danger",()=>setStatus("applications",a.id,"Rejected"));
+add("Delete","danger",()=>deleteApp(a));
 tr.appendChild(td);
 list.appendChild(tr);
 });
-showMessage("appMessage","মোট আবেদন: "+APPS.length);
+const cats=[["Government","সরকারি"],["Private","বেসরকারি"],["Bank","ব্যাংক"],["NGO","এনজিও"],["Teaching","শিক্ষক নিয়োগ"],["Office","অফিস"]];
+showMessage("appMessage",["মোট আবেদন: "+APPS.length]
+.concat(cats.map(([k,n])=>n+" চাকরিতে আবেদন: "+APPS.filter(x=>x.job.category===k).length))
+.join("\n"));
+$("appMessage").style.cssText="white-space:pre-line;font-weight:bold;margin:10px 0";
 }catch(error){
 showMessage("appMessage","সমস্যা: "+error.message);
 }
@@ -669,6 +726,26 @@ for(const e of a.edu) await show(e.certificate_url,docs,"doc",e.exam_name+" স�
 await show(a.pay.screenshot_url,docs,"doc","পেমেন্ট স্ক্রিনশট");
 }
 
+async function loadReviews(){
+const list=$("reviewList");
+const {data,error}=await db.from("reviews").select("*").order("created_at",{ascending:false});
+if(error){list.textContent="সমস্যা: "+error.message;return;}
+list.textContent=data.length?"":"কোনো রিভিউ নেই।";
+data.forEach(r=>{
+const box=document.createElement("p");
+box.textContent=r.name+" ("+r.rating+"★): "+r.comment+" ["+(r.approved?"দেখানো হচ্ছে":"অপেক্ষমাণ")+"] ";
+const toggle=document.createElement("button");
+toggle.textContent=r.approved?"লুকান":"অনুমোদন";
+toggle.onclick=async()=>{await db.from("reviews").update({approved:!r.approved}).eq("id",r.id);loadReviews();};
+const del=document.createElement("button");
+del.textContent="Delete";
+del.className="danger";
+del.onclick=async()=>{if(!confirm("রিভিউটি মুছবেন?"))return;await db.from("reviews").delete().eq("id",r.id);loadReviews();};
+box.append(toggle,del);
+list.append(box);
+});
+}
+
 db.auth.onAuthStateChange((event,session)=>{
 if(event==="SIGNED_OUT"){
 $("dashboard").classList.add("hidden");
@@ -680,5 +757,6 @@ addPost();
 checkAdmin();
 </script>
 
+<script src="/lang.js"></script>
 </body>
 </html>
