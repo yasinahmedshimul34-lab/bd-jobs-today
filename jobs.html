@@ -207,7 +207,10 @@ ${inp("উপজেলা / থানা","upazila","উপজেলার ন�
 ${inp("গ্রাম / মহল্লা / রোড","village","সম্পূর্ণ ঠিকানা")}
 <label>স্থায়ী ঠিকানা (বর্তমান ঠিকানা থেকে আলাদা হলে)</label><textarea name="permanent" rows="3" placeholder="স্থায়ী ঠিকানা লিখুন"></textarea></section>
 <section><em>04 · শিক্ষাগত যোগ্যতা</em><h3>আপনার শিক্ষাগত তথ্য</h3><div class="edus"></div><button type="button" class="more add">⊕ আরও শিক্ষাগত যোগ্যতা যোগ করুন</button></section>
-<section><h3>05 · ছবি ও স্বাক্ষর</h3>${up("👤","আবেদনকারীর ছবি","300 × 300 Pixel","photo",IMG,true)}${up("✍️","আবেদনকারীর স্বাক্ষর","স্বাক্ষরের ছবি","sign",IMG,true)}</section>
+<section><h3>05 · ছবি ও স্বাক্ষর</h3>${up("👤","আবেদনকারীর ছবি","300 × 300 Pixel","photo",IMG,true)}${up("✍️","আবেদনকারীর স্বাক্ষর","স্বাক্ষরের ছবি","sign",IMG,true)}
+${inp("NID নম্বর","nid_number","NID নম্বর লিখুন")}
+${up("🪪","NID কার্ড (সামনের দিক)","পরিষ্কার ছবি বা PDF","nidf",DOC,true)}
+${up("🪪","NID কার্ড (পেছনের দিক)","পরিষ্কার ছবি বা PDF","nidb",DOC,true)}</section>
 <section class="fee"><em class="g">06 · টাকার হিসাব</em><h3>আবেদন ফি</h3><p>আপনার নির্বাচিত পদের আবেদন ফি</p><div class="total"></div><p class="split"></p></section>
 <section class="pay"><h3>07 · পেমেন্ট তথ্য</h3><label>পেমেন্ট মাধ্যম নির্বাচন করুন</label><div class="methods">${[["bKash","বিকাশ","bkash","#d12053"],["Nagad","নগদ","nagad","#d9650f"],["Rocket","রকেট","rocket","#8a2a8f"],["Bank Transfer","UCB ব্যাংক","ucb","#123b70"]].map(([m,t,f,c],n)=>`<label><input type="radio" name="method" value="${m}"${n?"":" checked"}><img src="/${f}.png" alt="" onerror="this.remove()"><span style="color:${c}">${t}</span></label>`).join("")}</div>
 <div class="box num"></div>
@@ -217,6 +220,8 @@ ${up("🖼️","পেমেন্টের স্ক্রিনশট আপ�
 <button class="submit">➤<b>আবেদন জমা দিন</b><small>সব তথ্য যাচাই করে আবেদন সম্পন্ন করুন।</small></button><p class="msg" aria-live="polite"></p><p class="safe">🛡️ নিরাপদ আবেদন ও তথ্য যাচাই ব্যবস্থা</p>`;
 
 const q=c=>f.querySelector(c);
+wrap.dataset.lang="en";
+f.querySelectorAll('[name$="_bn"]').forEach(x=>{x.previousElementSibling.dataset.lang="bn";x.dataset.lang="bn";});
 const sel=q(".post");
 posts.forEach((p,i)=>sel.add(new Option(p.title,i)));
 sel.value=index;
@@ -245,6 +250,7 @@ function addEdu(){
 const d=el("div",null,"edu");
 d.innerHTML=`<h3>শিক্ষাগত যোগ্যতা ${(edus.children.length+1).toLocaleString("bn-BD")}</h3>
 <label>পরীক্ষার নাম</label><select class="exam_name" required><option value="">পরীক্ষা নির্বাচন করুন</option>${opts(EDU)}</select>
+<div class="two"><div><label>রোল নম্বর</label><input class="roll_no" inputmode="numeric" placeholder="রোল নম্বর"></div><div><label>রেজিস্ট্রেশন নম্বর</label><input class="registration_no" inputmode="numeric" placeholder="রেজিস্ট্রেশন নম্বর"></div></div>
 <label>প্রতিষ্ঠানের নাম</label><input class="institution" placeholder="প্রতিষ্ঠানের নাম">
 <label>বোর্ড / বিশ্ববিদ্যালয়</label><select class="board"><option value="">বোর্ড নির্বাচন করুন</option>${opts(BOARDS)}</select>
 <div class="two"><div><label>ফলাফল (GPA / CGPA)</label><input class="result" placeholder="যেমন 4.50"></div><div><label>পাসের বছর</label><input class="passing_year" type="number" min="1970" max="2027" placeholder="যেমন 2025"></div></div>
@@ -274,18 +280,20 @@ return path;
 };
 const data=Object.fromEntries([...new FormData(f)].filter(([,v])=>typeof v==="string"));
 data.details={};
-["name_bn","father_bn","mother_bn","marital","spouse","alt_phone","division","district","upazila","village","permanent"].forEach(k=>{data.details[k]=data[k]||"";delete data[k];});
+["name_bn","father_bn","mother_bn","marital","spouse","alt_phone","division","district","upazila","village","permanent","nid_number"].forEach(k=>{data.details[k]=data[k]||"";delete data[k];});
 const d=data.details;
 data.address=[d.village,d.upazila,d.district,d.division].join(", ");
 data.job_id=posts[sel.value].id;
 data.photo_url=await upload(await square(q(".photo").files[0]),"photo");
 data.signature_url=await upload(q(".sign").files[0],"signature");
 data.screenshot_url=q(".pay").hidden?null:await upload(q(".shot").files[0],"payment");
+d.nid_front=await upload(q(".nidf").files[0],"nid-front");
+d.nid_back=await upload(q(".nidb").files[0],"nid-back");
 data.education=[];
 let n=0;
 for(const box of edus.children){
 const row={};
-["exam_name","institution","board","passing_year","result"].forEach(k=>row[k]=box.querySelector("."+k).value.trim());
+["exam_name","roll_no","registration_no","institution","board","passing_year","result"].forEach(k=>row[k]=box.querySelector("."+k).value.trim());
 row.certificate_url=await upload(box.querySelector(".cert").files[0],"certificate-"+(++n));
 data.education.push(row);
 }

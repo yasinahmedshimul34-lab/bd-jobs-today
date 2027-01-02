@@ -581,7 +581,7 @@ const {data,error}=await db.from("applications").delete().eq("id",a.id).select("
 if(error){alert("সমস্যা: "+error.message);return false;}
 if(!data.length){alert("Delete হয়নি: অনুমতি নেই।");return false;}
 const files=[a.photo_url,a.signature_url,a.cv_url,a.pay.screenshot_url]
-.concat(a.edu.map(e=>e.certificate_url)).filter(Boolean);
+.concat(a.edu.map(e=>e.certificate_url),(a.details||{}).nid_front,(a.details||{}).nid_back).filter(Boolean);
 if(files.length) await db.storage.from("applicant-documents").remove(files);
 return true;
 }
@@ -672,11 +672,11 @@ return [
 ["জন্ম তারিখ",a.date_of_birth],["লিঙ্গ",a.gender],["বৈবাহিক অবস্থা",d.marital],["স্বামী / স্ত্রী",d.spouse],
 ["মোবাইল",a.phone],["বিকল্প মোবাইল",d.alt_phone],["ইমেইল",a.email],
 ["বিভাগ",d.division],["জেলা",d.district],["উপজেলা",d.upazila],["গ্রাম / রোড",d.village],["স্থায়ী ঠিকানা",d.permanent],
-["পেমেন্ট মাধ্যম",a.pay.method],["Sender",a.pay.sender_number],["Transaction ID",a.pay.transaction_id],
+["NID Number",d.nid_number],["পেমেন্ট মাধ্যম",a.pay.method],["Sender",a.pay.sender_number],["Transaction ID",a.pay.transaction_id],
 ["টাকা",a.pay.amount],["পেমেন্ট অবস্থা",a.pay.status],["আবেদনের অবস্থা",a.status]
 ];
 }
-const eduText=e=>[e.exam_name,e.institution,e.board,e.passing_year,e.result].map(x=>x||"-").join(" | ");
+const eduText=e=>[e.exam_name,"রোল: "+(e.roll_no||"-"),"রেজি: "+(e.registration_no||"-"),e.institution,e.board,e.passing_year,e.result].map(x=>x||"-").join(" | ");
 
 function downloadExcel(){
 if(!APPS.length){showMessage("appMessage","কোনো আবেদন নেই।");return;}
@@ -711,7 +711,7 @@ data.forEach(r=>{const tr=make("tr");r.forEach(v=>tr.append(make("td",v||"-")));
 return t;
 };
 page.append(table(null,rows(a)),make("h3","শিক্ষাগত যোগ্যতা"),
-table(["পরীক্ষা","প্রতিষ্ঠান","বোর্ড","সাল","ফলাফল"],a.edu.map(e=>[e.exam_name,e.institution,e.board,e.passing_year,e.result])),
+table(["পরীক্ষা","রোল","রেজি. নং","প্রতিষ্ঠান","বোর্ড","সাল","ফলাফল"],a.edu.map(e=>[e.exam_name,e.roll_no,e.registration_no,e.institution,e.board,e.passing_year,e.result])),
 make("h3","স্বাক্ষর"));
 const sign=make("div"),docs=make("div");
 page.append(sign,make("h3","ডকুমেন্ট"),docs);
@@ -743,8 +743,13 @@ downloadButton(path,box,label);
 };
 await show(a.photo_url,photo,"photo","ছবি");
 await show(a.signature_url,sign,"sign","স্বাক্ষর");
-for(const e of a.edu) await show(e.certificate_url,docs,"doc",e.exam_name+" সার্টিফিকেট");
+for(const e of a.edu){
+if(e.certificate_url) docs.append(make("h3",e.exam_name+" — রোল: "+(e.roll_no||"-")+", রেজি. নং: "+(e.registration_no||"-")));
+await show(e.certificate_url,docs,"doc",e.exam_name+" সার্টিফিকেট");
+}
 await show(a.pay.screenshot_url,docs,"doc","পেমেন্ট স্ক্রিনশট");
+await show((a.details||{}).nid_front,docs,"doc","NID সামনের দিক");
+await show((a.details||{}).nid_back,docs,"doc","NID পেছনের দিক");
 }
 
 async function loadReviews(){
