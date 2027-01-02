@@ -62,6 +62,7 @@ return e;
 const date=d=>d?new Date(d).toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"}):"-";
 const row=(a,b)=>{const r=el("div",null,"row");r.append(el("span",a),el("b",b));return r;};
 
+const ageText=j=>j.min_age||j.max_age?(j.min_age||"-")+" থেকে "+(j.max_age||"-")+" বছর":"-";
 function card(posts){
 const j=posts[0];
 const c=el("section",null,"card");
@@ -90,6 +91,7 @@ info.replaceChildren(
 row("ক্যাটাগরি",CAT[p.category]||p.category||"-"),
 row("শিক্ষাগত যোগ্যতা",p.qualification||"-"),
 row("পদসংখ্যা",p.vacancies),
+row("বয়স",ageText(p)),
 row("আবেদন ফি",fee+" টাকা"),
 row("সার্ভিস চার্জ",charge+" টাকা"),
 row("মোট",(fee+charge)+" টাকা")
@@ -102,7 +104,7 @@ apply.type="button";
 apply.onclick=()=>openForm(posts,sel.value);
 info.append(apply);
 const a=el("a","হোয়াটসঅ্যাপে আবেদন করুন","btn wa");
-a.href="https://wa.me/8801332441952?text="+encodeURIComponent("আমি আবেদন করতে চাই: "+(j.circular_title||j.title)+" - "+p.title+" ("+p.job_code+")");
+a.href="https://wa.me/"+WA+"?text="+encodeURIComponent("আমি আবেদন করতে চাই: "+(j.circular_title||j.title)+" - "+p.title+" ("+p.job_code+")");
 info.append(a);
 }
 }
@@ -110,7 +112,15 @@ sel.onchange=show;show();
 return c;
 }
 
-const PAY_NUMBER="01980079762";
+let PAY_NUMBER="01980079762",WA="8801332441952",BANK="0662122000000015\nঅ্যাকাউন্টের নাম: MD EASHIN ALI\nশাখা: Chuadanga";
+db.from("site_settings").select("*").then(({data})=>{
+const c=Object.fromEntries((data||[]).map(r=>[r.key,r.value]));
+if(c.pay_number) PAY_NUMBER=c.pay_number;
+if(c.bank) BANK=c.bank;
+if(c.whatsapp) WA=c.whatsapp.replace(/\D/g,"").replace(/^0/,"880");
+document.querySelectorAll('a[href*="wa.me"]').forEach(a=>a.href=a.href.replace(/wa\.me\/\d+/,"wa.me/"+WA));
+});
+const safe=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const EDU=["Primary","JSC / সমমান","SSC / সমমান","HSC / সমমান","Diploma","Honours","Degree","Masters","Others"];
 const BOARDS=["Dhaka","Rajshahi","Cumilla","Jashore","Chattogram","Barishal","Sylhet","Dinajpur","Mymensingh","Madrasah","Technical","National University","Open University","অন্যান্য"];
 const DIST={
@@ -198,8 +208,8 @@ q(".pay").querySelectorAll("input").forEach(x=>x.disabled=!total);
 sel.onchange=pick;pick();
 
 const number=()=>{q(".num").innerHTML=f.querySelector('[name="method"]:checked').value==="Bank Transfer"
-?"ব্যাংক অ্যাকাউন্ট নম্বর<br><b style=\"font-size:22px;overflow-wrap:anywhere\">0662122000000015</b><br>অ্যাকাউন্টের নাম: MD EASHIN ALI<br>শাখা: Chuadanga<br>Bank Transfer"
-:`পেমেন্ট অ্যাকাউন্ট নম্বর<br><b>${PAY_NUMBER}</b><br>Send Money`;};
+?`ব্যাংক অ্যাকাউন্ট নম্বর<br><b style="font-size:18px;overflow-wrap:anywhere;white-space:pre-line">${safe(BANK)}</b><br>Bank Transfer`
+:`পেমেন্ট অ্যাকাউন্ট নম্বর<br><b>${safe(PAY_NUMBER)}</b><br>Send Money`;};
 f.querySelectorAll('[name="method"]').forEach(r=>r.onchange=number);number();
 
 const division=q('[name="division"]');

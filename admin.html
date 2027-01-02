@@ -108,6 +108,14 @@ th,td{padding:12px;border-bottom:1px solid #ddd;text-align:left}
 </div>
 
 <div class="card">
+<h2>ওয়েবসাইট সেটিংস</h2>
+<p>যে ঘর ফাঁকা রাখবেন, সাইটে আগের লেখাই থাকবে।</p>
+<div id="settings"></div>
+<button onclick="saveSettings()">সেটিংস সেভ করুন</button>
+<div id="settingsMessage"></div>
+</div>
+
+<div class="card">
 <h2>রিভিউ</h2>
 <button class="gray" onclick="loadReviews()">Refresh</button>
 <div id="reviewList"></div>
@@ -231,6 +239,7 @@ showMessage("message","");
 await loadJobs();
 await loadApps();
 await loadReviews();
+await loadSettings();
 
 }catch(error){
 showMessage("message","Admin verification problem: "+error.message);
@@ -263,6 +272,10 @@ ${POSTS.map(x=>`<option>${x}</option>`).join("")}
 <div><label>পদসংখ্যা</label><input class="p-vacancies" type="number" min="1" value="1"></div>
 <div><label>আবেদন ফি (টাকা)</label><input class="p-fee" type="number" min="0" value="0"></div>
 <div><label>আবেদন করতে সার্ভিস চার্জ (টাকা)</label><input class="p-charge" type="number" min="0" value="0"></div>
+</div>
+<div class="grid">
+<div><label>সর্বনিম্ন বয়স (বছর)</label><input class="p-minage" type="number" min="15" max="70" placeholder="যেমন: 18"></div>
+<div><label>সর্বোচ্চ বয়স (বছর)</label><input class="p-maxage" type="number" min="15" max="70" placeholder="যেমন: 32"></div>
 </div>
 <label>শিক্ষাগত যোগ্যতা *</label>
 <select class="p-education">
@@ -314,7 +327,13 @@ if(!title || !education){
 showMessage("jobMessage",number+" নম্বর পদের নাম ও শিক্ষাগত যোগ্যতা দিন।");
 return;
 }
+if(v(".p-minage")&&v(".p-maxage")&&Number(v(".p-minage"))>Number(v(".p-maxage"))){
+showMessage("jobMessage",number+" নম্বর পদে সর্বনিম্ন বয়স সর্বোচ্চ বয়সের চেয়ে বেশি।");
+return;
+}
 jobs.push({
+min_age:Number(v(".p-minage"))||null,
+max_age:Number(v(".p-maxage"))||null,
 job_code:code+"-"+number,
 title:title,
 circular_title:circularTitle,
@@ -352,7 +371,7 @@ if(editing){
 const {job_code,published,...changes}=jobs[0];
 const {error}=await db.from("jobs").update(changes).eq("id",editing.id);
 if(error) throw error;
-const {title,category,qualification,vacancies,application_fee,service_charge,...common}=changes;
+const {title,category,qualification,vacancies,application_fee,service_charge,min_age,max_age,...common}=changes;
 const prefix=String(editing.job_code).match(/^BJT-\d+-/);
 if(prefix){
 const {error:e2}=await db.from("jobs").update(common).like("job_code",prefix[0]+"%");
@@ -430,6 +449,8 @@ choose(q(".p-name"),job.title);
 choose(q(".p-category"),job.category);
 choose(q(".p-education"),job.qualification);
 q(".p-vacancies").value=job.vacancies;
+q(".p-minage").value=job.min_age||"";
+q(".p-maxage").value=job.max_age||"";
 q(".p-fee").value=job.application_fee||0;
 q(".p-charge").value=job.service_charge||0;
 q(".p-total").textContent="মোট: "+(Number(job.application_fee||0)+Number(job.service_charge||0))+" টাকা";
@@ -744,6 +765,29 @@ del.onclick=async()=>{if(!confirm("রিভিউটি মুছবেন?"))r
 box.append(toggle,del);
 list.append(box);
 });
+}
+
+const SETTINGS=[["hero_title","মূল শিরোনাম"],["hero_text","শিরোনামের নিচের লেখা"],["about","আমাদের পরিচয়"],["phone","ফোন নম্বর"],["whatsapp","WhatsApp নম্বর (01...)"],["email","ইমেইল"],["facebook","Facebook লিংক (https://...)"],["tagline","ফুটারের স্লোগান"],["copyright","ফুটারের কপিরাইট লেখা"],["pay_number","বিকাশ / নগদ / রকেট নম্বর"],["bank","ব্যাংকের তথ্য (প্রতি লাইনে একটি)"],["texts","যেকোনো লেখা বদলান। প্রতি লাইনে: আগের লেখা | নতুন বাংলা | নতুন English"]];
+
+async function loadSettings(){
+const {data,error}=await db.from("site_settings").select("*");
+if(error){showMessage("settingsMessage","সমস্যা: "+error.message);return;}
+const box=$("settings");
+box.innerHTML="";
+SETTINGS.forEach(([key,label])=>{
+const l=document.createElement("label");
+l.textContent=label;
+const input=document.createElement(["about","bank","texts"].includes(key)?"textarea":"input");
+input.id="set_"+key;
+input.value=(data.find(r=>r.key===key)||{}).value||"";
+box.append(l,input);
+});
+}
+
+async function saveSettings(){
+const rows=SETTINGS.map(([key])=>({key,value:$("set_"+key).value.trim()}));
+const {error}=await db.from("site_settings").upsert(rows);
+showMessage("settingsMessage",error?"সমস্যা: "+error.message:"সেভ হয়েছে।");
 }
 
 db.auth.onAuthStateChange((event,session)=>{
